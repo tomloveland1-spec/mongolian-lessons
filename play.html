@@ -950,10 +950,10 @@ function camp() { const p = me(), land = landOf(reached(p)), W = app.clientWidth
   app.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => { const it = CAMP.find(s => s[0] === b.dataset.buy); if (p.coins < it[3]) return; p.coins -= it[3]; p.touched = true; p.camp[it[0]] = (p.camp[it[0]] || 0) + 1; save(); win(); const said = speak(it[1]); fresh = it[0]; camp(); call(it[0], said.then(t => Math.max(t, 1.2))); scrollTo({ top:0, behavior:calm() ? 'auto' : 'smooth' }); });
   if (!some) return; look(home); roam(items);
   const at = fresh && items.findLastIndex(o => o.k === fresh); fresh = null; if (at >= 0 && at !== null) { const o = items[at]; $('.pan').scrollLeft = o.x + o.w / 2 - W / 2; greet(at, items[at]); call(o.k); }
-  $('.pan').addEventListener('click', e => { if (dragged) return; const hit = document.elementsFromPoint(e.clientX, e.clientY).map(x => x.closest('[data-i]')).find(Boolean); if (hit) { const { k } = items[hit.dataset.i]; greet(+hit.dataset.i, items[hit.dataset.i]); call(k, speak(CAMP.find(x => x[0] === k)[1])); } }); }
+  $('.pan').addEventListener('click', e => { if (dragged) return; const hit = document.elementsFromPoint(e.clientX, e.clientY).map(x => x.closest('[data-i]')).find(Boolean); if (hit) { const { k } = items[hit.dataset.i]; greet(+hit.dataset.i, items[hit.dataset.i]); CALLS[k] || baby(k) || k === 'caravan' ? call(k) : speak(CAMP.find(x => x[0] === k)[1]); } }); }
 const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 // A tap on something in the camp, or something new: it hops and shows its name for a moment.
-function greet(i, { k, w }) { const e = $(`.camp [data-i="${i}"]`), [, mn, en] = CAMP.find(x => x[0] === k); app.querySelectorAll('.name').forEach(x => x.remove()); if (!e) return; const n = document.createElement('div'); n.className = 'name'; n.innerHTML = `<b lang="mn">${esc(mn)}</b>${esc(en)}`; e.append(n);
+function greet(i, { k, w }) { const e = $(`.camp [data-i="${i}"]`), [, mn, en] = CAMP.find(x => x[0] === k); app.querySelectorAll('.name').forEach(x => x.remove()); if (!e) return; const n = document.createElement('div'); n.className = 'name'; n.innerHTML = `<b lang="mn">${esc(mn)}</b>${esc(en)}`; e.append(n); const b = n.getBoundingClientRect(), out = Math.min(0, innerWidth - 8 - b.right) || Math.max(0, 8 - b.left); n.style.marginLeft = out + 'px';     // near the edge of the screen it moves in, so that all of it shows
   e.firstElementChild.classList.remove('hop'); void e.offsetWidth; e.firstElementChild.classList.add('hop'); buzz(20); setTimeout(() => n.remove(), 3500); }
 // The shop, the baby animals and the things that open along the path, with a count of the kinds the player has.
 const reached = p => Math.min(LESSONS.length, Math.max(standing(p, 'v').n, standing(p, 'p').n));
@@ -1062,7 +1062,7 @@ app.addEventListener('click', e => { const b = e.target.closest('[data-say]'); i
 // play.html#lesson-9 (or #review-9) comes from the class pages: it opens on the map as always, with that lesson on the class button; play.html#save-... carries progress from another device. The name is asked on every visit.
 // A phone can keep the page open for days. On the website, coming back to the map or to the page looks for a newer version (version.txt, written by build.py) and
 // loads it, never in the middle of a round, once for each version, and with the same player. The app has its own copy and never does this.
-const VERSION = '9f268f0bd5e3', visit = (k, v) => { try { return v === undefined ? sessionStorage.getItem(k) : v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch { return null; } };
+const VERSION = '4b312071e742', visit = (k, v) => { try { return v === undefined ? sessionStorage.getItem(k) : v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch { return null; } };
 let looked = Date.now();
 async function renew(wait = 60000) { if (!/\.github\.io$/.test(location.hostname) || Date.now() - looked < wait) return; looked = Date.now();
   try { const res = await fetch('version.txt?' + looked, { cache:'no-store' }), v = res.ok && (await res.text()).trim(); if (!v || v === VERSION || visit('tried') === v || $('.round') || $('#join') || document.querySelector('dialog[open]')) return;
