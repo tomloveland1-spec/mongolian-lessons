@@ -298,11 +298,17 @@ const voiceId = t => t.toLowerCase().replace(/[^a-zа-яёөү0-9 -]/g, ' ').tri
 const voices = async () => { if (SHARED) try { recorded = new Set(Object.keys(await ask(`${SHARED.replace(/\/+$/, '')}/voice.json?shallow=true`) || {})); } catch {} };
 async function play(id) { try { ac ??= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume();
   if (!clips.has(id)) clips.set(id, await ac.decodeAudioData(Uint8Array.from(atob(await ask(`${SHARED.replace(/\/+$/, '')}/voice/${encodeURIComponent(id)}.json`)), c => c.charCodeAt(0)).buffer));
-  clip?.stop(); clip = ac.createBufferSource(); clip.buffer = clips.get(id); clip.connect(ac.destination); clip.start(); } catch {} }
+  clip?.stop(); clip = ac.createBufferSource(); clip.buffer = clips.get(id); clip.connect(ac.destination); clip.start(); return clip.buffer.duration; } catch {} }
 // What is not recorded yet, Dad hears from the test page (record.html#dad), under names that start with "test ".
 // A letter is stored as "letter г" and shown as "Г г" or "г".
 const clipOf = t => { const id = voiceId(t), l = id.match(/^([а-яёөү])( \1)?$/); return (l ? ['letter ' + l[1]] : [id]).flatMap(id => db.cur === 'dad' ? [id, 'test ' + id] : [id]).find(id => recorded.has(id)); };
-const speak = t => { if (clipOf(t)) play(clipOf(t)); };
+const speak = async t => clipOf(t) ? await play(clipOf(t)) || 0 : 0;      // how long it takes, in seconds
+// The animals of the camp have real voices (game/sounds), a baby a higher one. A call comes after `first`, the spoken word, and never on top of another call.
+const CALLS = { sheep:2, goat:2, dog:2, cow:1, yak:1, horse:2, camel:2, eagle:1 }, calls = new Map(); let cry = null, turn = 0;
+async function call(k, first = 0, loud = .7) { const my = ++turn, young = baby(k), of = young ? young[3][0] : k === 'caravan' ? 'camel' : HORSE[k] ? 'horse' : k; if (db.quiet || !CALLS[of]) { cry?.stop(); cry = null; return; }
+  try { ac ??= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume(); cry?.stop(); cry = null; const file = `sounds/${of}-${1 + Math.floor(Math.random() * CALLS[of])}.mp3`;
+    const [wait] = await Promise.all([first, calls.has(file) || fetch(file).then(x => { if (!x.ok) throw 0; return x.arrayBuffer(); }).then(b => ac.decodeAudioData(b)).then(b => calls.set(file, b))]); if (my !== turn) return;
+    const from = ac.createBufferSource(), g = ac.createGain(); from.buffer = calls.get(file); from.playbackRate.value = (young ? 1.35 : 1) * (.96 + Math.random() * .08); g.gain.value = loud; from.connect(g).connect(ac.destination); from.start(ac.currentTime + (wait ? wait + .15 : 0)); cry = from; } catch {} }
 const spk = t => clipOf(t) ? ` <button class="say" data-say="${esc(t)}" aria-label="Hear it"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l6 5V4L7 9z"/><path d="M16 8q3 4 0 8M19 5q5 7 0 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>` : '';
 
 // ---------- pictures ----------
@@ -907,8 +913,8 @@ const animal = k => { const b = baby(k), of = b ? b[3][0] : k; return HORSE[of] 
 // Where everything stands in the camp. The field is wider than the screen: the gers in the middle, a loose herd of each kind of animal to both sides,
 // and the dogs each on their own. Everything has some room to walk (r, to the left and right). At least half of each stays in view wherever the ones
 // around it have gone, so what stands in front counts as wide as its walk. A herd that does not fit gets a wider piece of the field. x runs from the left.
-function pitch(camp, W, H) {
-  const size = W > 700 ? 104 : 88, FOOT = 30, ground = H * .56 - FOOT, kinds = SHOP.map(x => x[0]).filter(k => camp[k] && k !== 'dog' && k !== 'ger'), many = k => camp[k] || 0; let seed = 7;
+function pitch(camp, W, H, river) {     // with a river, everything stands on this side of it
+  const size = W > 700 ? 104 : 88, FOOT = 30, ground = H * (river ? .5 : .56) - FOOT, kinds = SHOP.map(x => x[0]).filter(k => camp[k] && k !== 'dog' && k !== 'ger'), many = k => camp[k] || 0; let seed = 7;
   const things = THINGS_TO_BUY.map(x => x[0]).filter(many), big = k => k === 'ger' ? 1.75 : thing(k)?.[5] || (baby(k) ? .58 : 1), young = k => BABIES.filter(b => b[3].find(many) === k).map(b => b[0]);
   const chance = () => (seed = seed * 16807 % 2147483647) / 2147483647;       // the same camp always looks the same at first
   const seen = (o, front) => { let free = 0; for (let i = 0; i < 9; i++) for (let j = 0; j < 7; j++) { const x = o.x + o.w * (.06 + .11 * i), y = o.y + o.h * (.04 + .15 * j); if (!front.some(f => x > f.x - o.r - f.r && x < f.x + f.w + o.r + f.r && y > f.y && y < f.y + f.h * .97)) free++; } return free / 63; };
@@ -928,21 +934,23 @@ function pitch(camp, W, H) {
 // The animals take turns: stand, graze (a dog sniffs), or walk a little way and turn. A walk never leaves the room that pitch gave it.
 function roam(items) {
   const still = matchMedia('(prefers-reduced-motion:reduce)').matches, scene = $('section.camp'); if (still || !scene) return;
+  let heard = Date.now() + 9000;      // now and then one of the animals in view calls, softly
   const all = [...scene.querySelectorAll('.beasty')].map(e => ({ e, o:items[+e.dataset.i], at:0, next:Date.now() + Math.random() * 3000 }));
   timer = setInterval(() => { if (document.hidden || scene.getBoundingClientRect().bottom < 0) return; const now = Date.now();
+    if (now >= heard) { heard = now + 15000 + Math.random() * 15000; const near = all.filter(({ e }) => { const b = e.getBoundingClientRect(); return b.left > 0 && b.right < innerWidth; }); if (near.length && ac?.state === 'running') call(pick(near, 1)[0].o.k, 0, .22); }
     for (const a of all) if (now >= a.next) { const { e, o } = a, act = Math.random(); e.classList.remove('walk'); const eat = act >= .5 && act < .85; bow(e, eat);
       if (act < .5) { let to = (Math.random() * 2 - 1) * o.r; if (Math.abs(to - a.at) < o.r * .5) to = a.at > 0 ? -o.r * .7 : o.r * .7; const secs = Math.abs(to - a.at) / (o.w * (o.k === 'dog' ? .42 : .18)); e.classList.add('walk'); e.classList.toggle('back', to < a.at); e.style.transition = `transform ${secs.toFixed(2)}s linear`; e.style.transform = `translateX(${to.toFixed(1)}px)`; a.at = to; a.next = now + secs * 1000; }
       else { a.next = now + 1500 + Math.random() * 3500; } } }, 200);
 }
 addEventListener('resize', () => { if ($('.stop.now')) joinPaths(), placeGers(me().camp.ger); const c = document.querySelector('section.camp'); if (c && c.dataset.w !== String(innerWidth)) camp(); });
 let dragged = false, view = null;                          // how far the camp was dragged, in screens from the gers, kept while the page is redrawn
-function camp() { const p = me(), land = landOf(reached(p)), W = app.clientWidth || innerWidth, H = Math.min(innerHeight * .62, 430), { items, width, home } = pitch(p.camp, W, H), some = items.length > 0, F = some ? width : W;
+function camp() { const p = me(), land = landOf(reached(p)), W = app.clientWidth || innerWidth, H = Math.min(innerHeight * .62, 430), { items, width, home } = pitch(p.camp, W, H, BACKDROP[land].river), some = items.length > 0, F = some ? width : W;
   shell(`<section class="camp l${land}" data-w="${innerWidth}" style="height:${Math.round(H)}px">${BACKDROP[land].sun ? '<svg class="bit" style="right:9%;top:7%;width:58px" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="28" fill="#ffe28a"/></svg>' : ''}<div class="pan"${some ? ' tabindex="0" role="group" aria-label="Your camp. Drag sideways to look around."' : ''}><div class="field" style="width:${F}px">${backdrop(land, F, W)}${items.map((o, i) => o.k === 'ger' || thing(o.k) ? `<div class="ger" data-i="${i}" style="left:${o.x}px;bottom:${o.y}px;width:${o.w}px">${svg(o.k)}</div>` : `<div class="beasty${o.back ? ' back' : ''}" data-i="${i}" style="left:${o.x}px;bottom:${o.y}px;width:${o.w}px"><div>${animal(o.k)}</div></div>`).join('')}</div></div><h1>${T(LANDS[land])}</h1>${some ? `<button class="look" id="look-0" aria-label="Look left">${ARROW}</button><button class="look" id="look-1" aria-label="Look right">${ARROW}</button>` : '<p>Your camp is empty. Earn coins and buy your first animal.</p>'}</section>
     ${campPanel(p)}`);
-  app.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => { const it = CAMP.find(s => s[0] === b.dataset.buy); if (p.coins < it[3]) return; p.coins -= it[3]; p.touched = true; p.camp[it[0]] = (p.camp[it[0]] || 0) + 1; save(); win(); speak(it[1]); fresh = it[0]; camp(); scrollTo({ top:0, behavior:calm() ? 'auto' : 'smooth' }); });
+  app.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => { const it = CAMP.find(s => s[0] === b.dataset.buy); if (p.coins < it[3]) return; p.coins -= it[3]; p.touched = true; p.camp[it[0]] = (p.camp[it[0]] || 0) + 1; save(); win(); const said = speak(it[1]); fresh = it[0]; camp(); call(it[0], said.then(t => Math.max(t, 1.2))); scrollTo({ top:0, behavior:calm() ? 'auto' : 'smooth' }); });
   if (!some) return; look(home); roam(items);
-  const at = fresh && items.findLastIndex(o => o.k === fresh); fresh = null; if (at >= 0 && at !== null) { const o = items[at]; $('.pan').scrollLeft = o.x + o.w / 2 - W / 2; greet(at, items[at]); }
-  $('.pan').addEventListener('click', e => { if (dragged) return; const hit = document.elementsFromPoint(e.clientX, e.clientY).map(x => x.closest('[data-i]')).find(Boolean); if (hit) { greet(+hit.dataset.i, items[hit.dataset.i]); speak(CAMP.find(x => x[0] === items[hit.dataset.i].k)[1]); } }); }
+  const at = fresh && items.findLastIndex(o => o.k === fresh); fresh = null; if (at >= 0 && at !== null) { const o = items[at]; $('.pan').scrollLeft = o.x + o.w / 2 - W / 2; greet(at, items[at]); call(o.k); }
+  $('.pan').addEventListener('click', e => { if (dragged) return; const hit = document.elementsFromPoint(e.clientX, e.clientY).map(x => x.closest('[data-i]')).find(Boolean); if (hit) { const { k } = items[hit.dataset.i]; greet(+hit.dataset.i, items[hit.dataset.i]); call(k, speak(CAMP.find(x => x[0] === k)[1])); } }); }
 const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 // A tap on something in the camp, or something new: it hops and shows its name for a moment.
 function greet(i, { k, w }) { const e = $(`.camp [data-i="${i}"]`), [, mn, en] = CAMP.find(x => x[0] === k); app.querySelectorAll('.name').forEach(x => x.remove()); if (!e) return; const n = document.createElement('div'); n.className = 'name'; n.innerHTML = `<b lang="mn">${esc(mn)}</b>${esc(en)}`; e.append(n);
@@ -1054,7 +1062,7 @@ app.addEventListener('click', e => { const b = e.target.closest('[data-say]'); i
 // play.html#lesson-9 (or #review-9) comes from the class pages: it opens on the map as always, with that lesson on the class button; play.html#save-... carries progress from another device. The name is asked on every visit.
 // A phone can keep the page open for days. On the website, coming back to the map or to the page looks for a newer version (version.txt, written by build.py) and
 // loads it, never in the middle of a round, once for each version, and with the same player. The app has its own copy and never does this.
-const VERSION = 'd3341af2887c', visit = (k, v) => { try { return v === undefined ? sessionStorage.getItem(k) : v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch { return null; } };
+const VERSION = '8d8eb58e59a7', visit = (k, v) => { try { return v === undefined ? sessionStorage.getItem(k) : v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch { return null; } };
 let looked = Date.now();
 async function renew(wait = 60000) { if (!/\.github\.io$/.test(location.hostname) || Date.now() - looked < wait) return; looked = Date.now();
   try { const res = await fetch('version.txt?' + looked, { cache:'no-store' }), v = res.ok && (await res.text()).trim(); if (!v || v === VERSION || visit('tried') === v || $('.round') || $('#join') || document.querySelector('dialog[open]')) return;
