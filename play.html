@@ -296,13 +296,13 @@ const good = () => { buzz(60); beep([72,0],[76,.08],[79,.16,.5]); }, bad = () =>
 // Only recordings made on record.html are played, and only what has one gets a speaker button: the Mongolian voice some phones list makes no sound. voiceId names them the same way as phrase_id in build.py.
 const voiceId = t => t.toLowerCase().replace(/[^a-zа-яёөү0-9 -]/g, ' ').trim().replace(/ +/g, ' '), clips = new Map(); let recorded = new Set(), clip = null;
 const voices = async () => { if (SHARED) try { recorded = new Set(Object.keys(await ask(`${SHARED.replace(/\/+$/, '')}/voice.json?shallow=true`) || {})); } catch {} };
-async function play(id) { try { ac ??= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume();
+async function play(id, still) { try { ac ??= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume();
   if (!clips.has(id)) clips.set(id, await ac.decodeAudioData(Uint8Array.from(atob(await ask(`${SHARED.replace(/\/+$/, '')}/voice/${encodeURIComponent(id)}.json`)), c => c.charCodeAt(0)).buffer));
-  clip?.stop(); clip = ac.createBufferSource(); clip.buffer = clips.get(id); clip.connect(ac.destination); clip.onended = e => { if (clip === e.target) clip = null; }; clip.start(); return clip.buffer.duration; } catch {} }
+  if (still && !still()) return 0; clip?.stop(); clip = ac.createBufferSource(); clip.buffer = clips.get(id); clip.connect(ac.destination); clip.onended = e => { if (clip === e.target) clip = null; }; clip.start(); return clip.buffer.duration; } catch {} }
 // What is not recorded yet, Dad hears from the test page (record.html#dad), under names that start with "test ".
 // A letter is stored as "letter г" and shown as "Г г" or "г".
 const clipOf = t => { const id = voiceId(t), l = id.match(/^([а-яёөү])( \1)?$/); return (l ? ['letter ' + l[1]] : [id]).flatMap(id => db.cur === 'dad' ? [id, 'test ' + id] : [id]).find(id => recorded.has(id)); };
-const speak = async t => clipOf(t) ? await play(clipOf(t)) || 0 : 0;      // how long it takes, in seconds
+const speak = async (t, still) => clipOf(t) ? await play(clipOf(t), still) || 0 : 0;      // how long it takes, in seconds; `still` says whether it is still wanted once it has loaded
 // The animals of the camp have real voices (game/sounds), a baby a higher one. A call comes after `first`, the spoken word, and never on top of another call.
 const CALLS = { sheep:2, goat:2, dog:2, cow:1, yak:1, horse:2, camel:2, eagle:1 }, calls = new Map(); let cry = null, turn = 0;
 async function call(k, first = 0, loud = .7) { const my = ++turn, young = baby(k), of = young ? young[3][0] : k === 'caravan' ? 'camel' : HORSE[k] ? 'horse' : k; if (db.quiet || !CALLS[of]) { cry?.stop(); cry = null; return; }
@@ -417,7 +417,7 @@ const Q = {
   learnPhrase(w) { return { t:'learn', ask:'New phrase', big:whole(w.s), say:whole(w.s), x:w }; },
   phrase(w) { return w.s.tiles.length > 1 ? { ...Q.build(w.s, 1), ask:'Say it in Mongolian', w } : Q.toMn(w); },
   learnRule(r) { return { t:'learn', ask:'New rule', big:r.title, x:r }; },
-  learnEnding(r, n) { return { t:'learn', later:r.from > n && r.from, ask:/^-/.test(r.ending.mn) ? 'New ending' : 'New word', big:r.ending.mn, x:r.ending }; },
+  learnEnding(r, n) { return { t:'learn', later:r.from > n && r.from, ask:/^-/.test(r.ending.mn) ? 'New ending' : 'New word', big:r.ending.mn, hear:r.ending.with, x:r.ending }; },
   ending(r) { const e = r.ending, not = shuffle(RULES.filter(o => o.ending && o.ending.kind !== e.kind)).map(o => o.ending.en); return { t:'pick', ask:'What does this mean?', big:e.mn, opts:shuffle([e.en, ...not.slice(0, WRONG)]), a:e.en, note:`${e.word} → ${e.with} · ${e.withEn}`, ending:r }; },
   // Why is it аавын and not аавийн or аавны? The wrong answers are the reasons that belong to other words.
   why(form) { const [w, short, full] = WHY[form], all = [...new Set(Object.values(WHY).map(x => x[1]))].filter(Boolean); return { t:'pick', ask:'Why does it get this ending?', big:`${w} → ${form}`, say:form, opts:shuffle([short, ...pick(all.filter(x => x !== short && !(/^ends in/.test(x) && w.endsWith(x.slice(8)))), 3)]), a:short, note:full }; },
@@ -811,9 +811,11 @@ function round(s, list, goal) {              // a stop, or just a list of questi
 
     if (q.t === 'learn') {
       const { x, word } = q, g = x.s || x, [mn, en] = word ? [word.mn, clean(word.en)] : [];
-      play.innerHTML = `<div class="fresh">${x.shapes !== undefined ? `<b>${esc(x.en)}</b>${x.shapes ? `<p class="muted">Its shapes: <span lang="mn">${esc(x.shapes)}</span></p>` : ''}<div class="onto"><span><strong lang="mn">${esc(x.word)}</strong>${esc(x.wordEn)}</span><i>→</i><span><strong lang="mn">${esc(x.with)}</strong>${esc(x.withEn)}</span></div>${q.later ? `<p>Lesson ${q.later} shows how to choose its form.</p>` : ''}` : x.rows ? ruleTable(x) + (x.note ? `<p>${esc(quoted(x.note))}</p>` : '') : x.name ? `<b>${esc(asIn(x.sound))}</b><p class="muted">Its name is ${esc(x.name)}.</p>${word ? `<p>Example: <strong lang="mn">${esc(mn)}</strong> = ${esc(en)}</p>` : ''}` : g.tiles ? `<b>${esc(clean(x.en))}</b>${x.s ? spelled(x) : ''}<div class="gloss">${g.tiles.map((t, k) => `<span><strong lang="mn">${esc(t)}</strong>${esc(g.words[k])}</span>`).join('')}</div><p>${esc(quoted(g.how))}</p>` : `<b>${esc(x.en)}</b>${spelled(x)}${madeOf(x)}`}</div>`;
+      play.innerHTML = `<div class="fresh">${x.shapes !== undefined ? `<b>${esc(x.en)}</b>${x.shapes ? `<p class="muted">Its shapes: <span lang="mn">${esc(x.shapes)}</span></p>` : ''}<div class="onto"><span><strong lang="mn">${esc(x.word)}</strong>${esc(x.wordEn)}</span><i>→</i><span><strong lang="mn">${esc(x.with)}</strong>${esc(x.withEn)}</span>${spk(x.with)}</div>${q.later ? `<p>Lesson ${q.later} shows how to choose its form.</p>` : ''}` : x.rows ? ruleTable(x) + (x.note ? `<p>${esc(quoted(x.note))}</p>` : '') : x.name ? `<b>${esc(asIn(x.sound))}</b><p class="muted">Its name is ${esc(x.name)}.</p>${word ? `<p>Example: <strong lang="mn">${esc(mn)}</strong> = ${esc(en)}</p>` : ''}` : g.tiles ? `<b>${esc(clean(x.en))}</b>${x.s ? spelled(x) : ''}<div class="gloss">${g.tiles.map((t, k) => `<span><strong lang="mn">${esc(t)}</strong>${esc(g.words[k])}</span>`).join('')}</div><p>${esc(quoted(g.how))}</p>` : `<b>${esc(x.en)}</b>${spelled(x)}${madeOf(x)}`}</div>`;
       next.disabled = false; next.innerHTML = T('Got it'); next.classList.add('blue'); next.focus({ preventScroll:true }); onkeydown = null;
-      next.onclick = () => { learnt(x, 1); if (word) learnt(word, 1); i++; step(); };
+      // A new letter, word or phrase says itself, and an ending is heard on its word, unless the sound is off or the player has gone on.
+      const said = q.hear || q.say, card = play.firstChild; clip?.stop(); if (said && !db.quiet) speak(said, () => card.isConnected && !db.quiet);
+      next.onclick = () => { clip?.stop(); learnt(x, 1); if (word) learnt(word, 1); i++; step(); };
     } else if (q.t === 'pick') {
       play.innerHTML = `<div class="opts four${q.opts.every(o => o.length < 22 && !/\S{11}/.test(o)) ? ' two' : ''}">${q.opts.map((o, k) => `<button class="opt" data-k="${k}"><kbd>${k + 1}</kbd>${esc(o)}</button>`).join('')}</div>`;
       const bs = [...play.querySelectorAll('.opt')]; next.hidden = true;
@@ -1078,7 +1080,7 @@ app.addEventListener('click', e => { const b = e.target.closest('[data-say]'); i
 // play.html#lesson-9 (or #review-9) comes from the class pages: it opens on the map as always, with that lesson on the class button; play.html#save-... carries progress from another device. The name is asked on every visit.
 // A phone can keep the page open for days. On the website, coming back to the map or to the page looks for a newer version (version.txt, written by build.py) and
 // loads it, never in the middle of a round, once for each version, and with the same player. The app has its own copy and never does this.
-const VERSION = 'cdcdb834de2b', visit = (k, v) => { try { return v === undefined ? sessionStorage.getItem(k) : v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch { return null; } };
+const VERSION = '156c3bd9b1f8', visit = (k, v) => { try { return v === undefined ? sessionStorage.getItem(k) : v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch { return null; } };
 let looked = Date.now();
 async function renew(wait = 60000) { if (!/\.github\.io$/.test(location.hostname) || Date.now() - looked < wait) return; looked = Date.now();
   try { const res = await fetch('version.txt?' + looked, { cache:'no-store' }), v = res.ok && (await res.text()).trim(); if (!v || v === VERSION || visit('tried') === v || $('.round') || $('#join') || document.querySelector('dialog[open]')) return;
