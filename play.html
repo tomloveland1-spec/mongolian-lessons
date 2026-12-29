@@ -162,11 +162,11 @@ for (let n = 2; n <= ENDLESS; n++) REVIEWS[n] = [1, Math.min(n, LESSONS.length)]
 const FIRST_REVIEWS = [3, 5, 8, 10, 13, 16, 18, 20, 22, 25];  // the reviews there were before there was one after every lesson
 LESSONS.forEach(l => [...l.sents, ...l.fills].forEach(x => x.n = l.n));
 // The regions are real places in Mongolia, from the middle to the east, south and west: keep it that way.
-const LANDS = [['Orkhon Valley','Letters and sounds',1,5],['Menen Steppe','First sentences',6,10],['Khongor Sand Dunes','The eight cases',11,18],['Altai Mountains','Verbs',19,LESSONS.length]];
+const LANDS = ['Orkhon Valley', 'Menen Steppe', 'Khongor Sand Dunes', 'Altai Mountains'];   // the lessons are spread evenly over them, see landOf and landsOf
 // Every title, tab and button is shown with its Mongolian underneath. A new one needs a line here; T puts the two together.
 const MN = {
-  'Orkhon Valley':'Орхоны хөндий', 'Letters and sounds':'Үсэг, авиа', 'Menen Steppe':'Мэнэнгийн тал', 'First sentences':'Анхны өгүүлбэрүүд',
-  'Khongor Sand Dunes':'Хонгорын элс', 'The eight cases':'Найман тийн ялгал', 'Altai Mountains':'Алтайн нуруу', 'Verbs':'Үйл үг',
+  'Orkhon Valley':'Орхоны хөндий', 'Menen Steppe':'Мэнэнгийн тал',
+  'Khongor Sand Dunes':'Хонгорын элс', 'Altai Mountains':'Алтайн нуруу',
   'Ride across Mongolia':'Монголоор морьтой аялъя', 'Ride':'Явъя', 'Camp':'Хот айл', 'Words you are learning':'Сурч байгаа үг', 'Learning':'Сурч байна', 'Learned words':'Сурсан үг', 'Learned':'Сурсан', 'Family':'Гэр бүл',
   'Review':'Давтлага', 'Endless review':'Төгсгөлгүй давтлага', 'Naadam race':'Наадмын уралдаан', 'Race':'Уралдъя', 'Look at the words':'Үгсийг харах', 'Look at the letters':'Үсгүүдийг харах', 'Look at the vowels':'Эгшгүүдийг харах', 'Next letters':'Дараагийн үсгүүд', 'Next words':'Дараагийн үгс', 'Grammar':'Хэлзүй', 'Suffixes':'Нөхцөл', 'Vocabulary':'Үгсийн сан', 'Practice':'Дасгал', 'Letters':'Үсэг', 'Words done!':'Үг дууслаа!', 'Ending done!':'Нөхцөл дууслаа!', 'Start the race':'Эхэлье', 'Start the ride':'Эхэлье',
   'Check':'Шалгах', 'Next':'Дараах', 'Got it':'Ойлголоо', 'Back to the map':'Газрын зураг руу',
@@ -232,7 +232,7 @@ const starsAt = (p, s) => (s.kind === 'vowels' || s.kind === 'words' && s.n === 
 const played = (p, s) => starsAt(p, s) || (s.kind === 'fest' ? p.fest[s.n] : s.kind === 'ride' ? p.won[s.n] : 0) || 0;
 const done = (p, s) => { const { kind, n } = s, full = starsAt(p, s) === 3; if (n === ENDLESS) return false; if (kind === 'fest') return p.fest[n] === 1; if (kind === 'ride') return !!p.won[n] && (n < 3 || full);
   if (full || kind === 'vowels' || kind === 'words' && n === 1) return full; if (kind === 'review') return !FIRST_REVIEWS.includes(n) && beyond(p, n); return beyond(p, n) || kind !== 'words' && !gram(s.key) && p.stars[n] === 3; };
-// What has to be done before a stop opens, the most telling thing first. The other three paths go on into a new region only after the Naadam race of the last one.
+// What has to be done before a stop opens, the most telling thing first. The other three paths go on past a Naadam race only when it is won.
 const FIRST = new Map;
 const wants = (p, s) => { if (!FIRST.has(s)) { const list = row[s.path], before = list.slice(0, list.indexOf(s)), n = s.n, vowels = stopAt('vowels', 2), rides = before.filter(x => x.kind === 'ride');
     FIRST.set(s, (s.path !== 'p' ? [before.at(-1), ...(s.kind === 'vowels' ? [stopAt('words', 1)] : s.kind === 'words' ? n > 2 ? [vowels, lastOf('s', n)] : [] : s.kind === 'ending' ? [vowels, lastOf('v', n - 1), n > 7 && stopAt('rule', 'four')] : [stopAt('words', n), lastOf('s', n)])]
@@ -615,13 +615,15 @@ function home() { stop(); ({ map, camp, learned, tricky, family })[tab](); }
 // Coming back to the map puts the player's horse in the middle of the screen. A new player starts at the top.
 function back() { renew(); home(); scrollTo(0, 0); if (tab === 'map' && standing(me(), route(me())) !== row[route(me())][0]) $('.stop.now').scrollIntoView({ block:'center' }); }
 
+// The stops of a path in each region. Vocabulary and Practice have every lesson, so each region has a quarter of the lessons. Grammar and Suffixes have stops
+// for some lessons only, most of them early ones, so there each region has about a quarter of the stops, and the stops of one lesson stay together.
+const landsOf = path => { const all = row[path], cut = LANDS.map((_, i) => { if ('vp'.includes(path)) return all.findIndex(s => landOf(s.n) === i); let c = Math.round(all.length * i / LANDS.length); while (c && all[c].n === all[c - 1].n) c--; return c; }); return cut.map((c, i) => all.slice(c, cut[i + 1])); };
 function map() {
   const p = me(), path = route(p), now = standing(p, path), aim = nextStop(p, path), first = ready(p, aim), shut = on => on ? '' : ' shut', today = goalOf(p), H = 172, TOP = 118;   // room above each stop for the animal, so it hides neither the heading nor the name above
-  const lands = LANDS.map(([name, sub, from, to], li) => {
-    const stops = row[path].filter(s => s.n >= from && s.n <= (to === LESSONS.length ? ENDLESS : to));
+  const lands = landsOf(path).map((stops, li) => { const from = stops[0].n, to = Math.min(stops.at(-1).n, LESSONS.length);
     const X = i => [50, 74, 60, 27, 36][i % 5], Y = i => TOP + i * H, h = Y(stops.length - 1) + 72;
     const d = stops.map((_, i) => i ? `C${X(i - 1) * 10} ${Y(i) - H / 2},${X(i) * 10} ${Y(i) - H / 2},${X(i) * 10} ${Y(i)}` : `M${X(0) * 10} ${Y(0)}`).join('');
-    return `<section class="land l${li}">${li ? border(li) : ''}<div class="wrap"><h2>${T(name)}</h2><p>${T(sub)}</p><div class="trail" style="height:${h}px">${stops.map((_, i) => i === stops.length - 1 && li < LANDS.length - 1 ? '' : peak(li, i, Y(i))).join('')}<svg class="way" viewBox="0 0 1000 ${h}" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" fill="none" stroke="#00000022" stroke-width="22" vector-effect="non-scaling-stroke"/><path d="${d}" fill="none" stroke="#fff6dc" stroke-width="14" vector-effect="non-scaling-stroke" stroke-linecap="round"/></svg>
+    return `<section class="land l${li}">${li ? border(li) : ''}<div class="wrap"><h2>${T(LANDS[li])}</h2><p>${T(`Lessons ${from} to ${to}`, `${from}–${to}-р хичээл`)}</p><div class="trail" style="height:${h}px">${stops.map((_, i) => i === stops.length - 1 && li < LANDS.length - 1 ? '' : peak(li, i, Y(i))).join('')}<svg class="way" viewBox="0 0 1000 ${h}" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" fill="none" stroke="#00000022" stroke-width="22" vector-effect="non-scaling-stroke"/><path d="${d}" fill="none" stroke="#fff6dc" stroke-width="14" vector-effect="non-scaling-stroke" stroke-linecap="round"/></svg>
       ${stops.map((s, i) => { const st = starsAt(p, s), ok = isOpen(p, s), over = done(p, s), num = s.kind === 'words' || s.kind === 'ride', here = s === now ? ' now' : '', beast = here && `<div class="rider">${HORSE[p.pet] ? ride(p.pet) : svg(p.pet)}</div>`, end = s.kind === 'ending' && ruleOf(s.key).ending.mn.replace(' байна', '');
         const no = s.path === 'v' ? row.v.indexOf(s) + 1 : s.n;       // the words have no stop for lesson 2, so they are counted 1, 2, 3 and the lesson stands under the name
         const face = num ? ok ? no : `<i>${LOCK}${no}</i>` : end ? `<i class="end${end.length > 5 ? ' far' : ''}" lang="mn">${esc(end)}</i>` : s.kind === 'review' ? AGAIN : s.kind === 'fest' ? FLAG : BOOK, more = s.kind === 'words' && !over && ok && (s.n === 1 ? p.abc && part(p) ? `: ${p.abc} of ${parts()}` : '' : knows(p, s.n) ? `: ${knows(p, s.n)} of ${words(s.n).length}` : '') || (s.kind === 'fest' && p.fest[s.n] ? `: ${['','1st','2nd','3rd'][p.fest[s.n]]}` : '');
@@ -838,7 +840,7 @@ const BACKDROP = [
     bits:[[SAXAUL,'0 0 56 52',56,3,50],[SAXAUL,'0 0 56 52',44,88,53],[SAXAUL,'0 0 56 52',60,86,4],[ROCK,'0 0 58 42',30,5,8],[ROCK,'0 0 58 42',20,14,6],[ROCK,'0 0 58 42',22,62,54]] },
   { far:'<path d="M0 130V80L70 34l50 34L220 0l90 74 60-34 60 36L540 6l96 72 54-36 70 44v44z" fill="#6f8fa8"/><path d="M220 0l44 36-20-4-16 16-18-16-22 10zM540 6l42 32-20-4-14 14-18-14-20 8zM70 34l24 16-18 2-10 8-14-8z" fill="#fff"/><path d="M220 0l90 74 20 56H250zM540 6l96 72 30 52H570z" fill="#5b7a94" opacity=".55"/><path d="M0 130v-22q160-30 330-8t430-12v42z" fill="#7d9870"/><path d="M0 130v-10q220-16 420-2t340-8v20z" fill="#94ab84"/>',
     bits:[[LARCH,'0 0 42 88',36,2,57],[LARCH,'0 0 42 88',46,8,54],[LARCH,'0 0 42 88',38,92,56],[ROCK,'0 0 58 42',58,84,50],[ROCK,'0 0 58 42',40,4,5],[ROCK,'0 0 58 42',50,88,3],[ROCK,'0 0 58 42',24,46,55]] }];
-const landOf = n => LANDS.findIndex(([, , from, to]) => Math.min(n, LESSONS.length) >= from && Math.min(n, LESSONS.length) <= to);
+const landOf = n => Math.floor((Math.min(n, LESSONS.length) - 1) * LANDS.length / LESSONS.length);
 // The scenery is one picture, repeated along the camp; every second one is mirrored, so that the hills and the river run on.
 const backdrop = (li, F, W) => { const b = BACKDROP[li], n = Math.max(1, Math.round(F / Math.max(W, 560))), art = (box, w, x, y, d) => `<svg class="bit" style="left:${x}%;bottom:${y}%;width:${w}px" viewBox="${box}" aria-hidden="true">${d}</svg>`;
   return Array.from({ length:n }, (_, i) => `<div class="scene" style="left:${100 / n * i}%;width:calc(${100 / n}% + 1px)${i % 2 ? ';transform:scaleX(-1)' : ''}"><svg class="far" viewBox="0 0 760 130" preserveAspectRatio="none" aria-hidden="true">${b.far}</svg>${b.river ? '<svg class="bit" style="left:0;top:41%;width:100%;height:6%" viewBox="0 0 760 26" preserveAspectRatio="none" aria-hidden="true"><path d="M-10 13q120-12 240 0t250 0 300 0" fill="none" stroke="#6fc0e6" stroke-width="13"/></svg>' : ''}${b.bits.map(([d, box, w, x, y]) => art(box, w, x, y, d)).join('')}</div>`).join(''); };
@@ -997,7 +999,7 @@ app.addEventListener('click', e => { const b = e.target.closest('[data-say]'); i
 // play.html#lesson-9 (or #review-9) comes from the class pages: it opens on the map as always, with that lesson on the class button; play.html#save-... carries progress from another device. The name is asked on every visit.
 // A phone can keep the page open for days. On the website, coming back to the map or to the page looks for a newer version (version.txt, written by build.py) and
 // loads it, never in the middle of a round, once for each version, and with the same player. The app has its own copy and never does this.
-const VERSION = 'e6595e165f6e', visit = (k, v) => { try { return v === undefined ? sessionStorage.getItem(k) : v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch { return null; } };
+const VERSION = '135f5079ad6a', visit = (k, v) => { try { return v === undefined ? sessionStorage.getItem(k) : v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch { return null; } };
 let looked = Date.now();
 async function renew(wait = 60000) { if (!/\.github\.io$/.test(location.hostname) || Date.now() - looked < wait) return; looked = Date.now();
   try { const res = await fetch('version.txt?' + looked, { cache:'no-store' }), v = res.ok && (await res.text()).trim(); if (!v || v === VERSION || visit('tried') === v || $('.round') || $('#join') || document.querySelector('dialog[open]')) return;
