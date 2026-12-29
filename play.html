@@ -785,7 +785,7 @@ function apart(mine, want) {
 const blank = t => esc(t).replace(/([А-Яа-яЁёӨөҮү])?_{2,}(?:\s+_{2,})*(?=([А-Яа-яЁёӨөҮү])?)/g, (_, a, b) => `${a || ''}<span class="gap${a && b ? ' letter' : a || b ? ' part' : ''}">&nbsp;</span>`);
 const literal = q => q.lit ? `<span class="lit">Word for word · <span lang="mn">Үг үгээр</span><i>${q.lit.map(esc).join(' · ')}</i></span>` : '';
 function round(s, list, goal) {              // a stop, or just a list of questions: the Learning tab, or the test for a stop further on (goal)
-  stop(); const p = me(), qs = list || make(s), total = qs.filter(q => q.t !== 'learn').length; let i = 0, wrong = 0, combo = 0, best = 0, coins = 0, right = 0;
+  stop(); const p = me(), qs = list || make(s), total = qs.filter(q => q.t !== 'learn').length; let i = 0, wrong = 0, missed = 0, combo = 0, best = 0, coins = 0, right = 0;
   const step = () => { if (i >= qs.length || goal && wrong > MISSES) return finish(); show(qs[i]); };
   function show(q) {
     const long = q.big && q.big.length > 16;
@@ -796,7 +796,7 @@ function round(s, list, goal) {              // a stop, or just a list of questi
     scrollTo(0, 0); $('#quit').onclick = back; const next = $('#next'), play = $('#play');
     let answer = null, done = false;
     const settle = (ok, correct, given) => {
-      done = true; if (ok) { right++; combo++; best = Math.max(best, combo); if (!q.again) coins += 2; good(); } else { wrong++; combo = 0; bad(); if (goal); else if (!s) again(qs, i, { ...q, again:true }); else qs.push({ ...q, again:true }); }
+      done = true; if (ok) { right++; combo++; best = Math.max(best, combo); if (!q.again) coins += 2; good(); } else { wrong++; if (!q.again) missed++; combo = 0; bad(); if (goal); else if (!s) again(qs, i, { ...q, again:true }); else qs.push({ ...q, again:true }); }
       if (ok && q.t === 'tiles' && q.w) learnt(q.w, 2); slips(p, q, ok); credit(p, ok, q.w); const f = $('.foot'); f.classList.add(ok ? 'ok' : 'no');
       // Always in this order: the right answer and what it means, large; what was wrong with the player's choice; then the reason or the rule, only if it says something new.
       const mn = MNG_ONLY.test(q.a) || q.t === 'tiles', cut = q.gapped && mn && q.big.match(/([а-яёөү]*)_+([а-яёөү]*)/i), full = x => cut ? cut[1] + x + cut[2] : x, [right_, means] = !correct ? ['', ''] : q.gapped && !mn ? [q.big.replace(/_+/, q.a), ''] : q.whole || (q.w ? [q.w.mn, clean(q.w.en)] : q.t === 'tiles' ? [correct, q.big] : mn || !MNG_ONLY.test(q.big) ? [q.a, ''] : [q.big, q.a]);
@@ -838,15 +838,17 @@ function round(s, list, goal) {              // a stop, or just a list of questi
   function finish() {
     if (goal) { const ok = wrong <= MISSES, there = called(goal); p.coins += coins; p.touched = true; if (ok) { upTo(p, goal).filter(x => !done(p, x)).forEach(x => pass(p, x)); onPath(p, goal.path); didToday(p, goal.path); } save(); if (ok) win();
       return ending(T(ok ? 'You passed the test!' : 'Not this time'), null, [['+' + coins, 'coins'], [right, 'right'], [wrong, wrong === 1 ? 'miss' : 'misses']], ok ? [goLabel(p, goal), () => begin(goal), true, `${upper(there)} is open now.`] : ['Try again', () => skipTo(goal), true, `The test ends at ${MISSES + 1} misses. Try again as often as you like.`]); }
-    const st = wrong <= 1 ? 3 : wrong <= 4 ? 2 : 1, kind = s?.kind, n = s?.n, letters = kind === 'words' && n === 1 ? part(p) : 0, keep = (field, k) => { const o = p[field] ??= {}; o[k] = Math.max(o[k] || 0, st); };
+    const share = Math.floor((total - missed) / total * 100), st = share >= THREE ? 3 : share >= TWO ? 2 : 1, kind = s?.kind, n = s?.n, letters = kind === 'words' && n === 1 ? part(p) : 0, keep = (field, k) => { const o = p[field] ??= {}; o[k] = Math.max(o[k] || 0, st); };
     coins += 5 + (st === 3 ? 10 : 0) + (best >= 8 ? 5 : 0); p.coins += coins; p.touched = true; const rest = kind === 'words' && n > 1 && !done(p, s) ? words(n).length - knows(p, n) : 0;
     if (letters) { if (st === 3) p.abc = letters; if (p.abc === parts()) p.stars[1] = 3; } else if (kind === 'words' && n > 1) { if (!rest) keep('voc', n); } else if (kind === 'ending') keep('suf', s.key); else if (kind === 'rule') keep('gram', s.key); else if (kind === 'review') { if (n !== ENDLESS) keep('rev', n); } else if (s) keep('stars', n);
     if (s) didToday(p, s.path); save(); win(); const left = opens(p, s), over = s && done(p, s), on = over && onward(p);
-    ending(!s ? T('Practice done!') : letters ? T(`Letters, part ${letters} of ${parts()}`, `Үсэг ${letters}/${parts()}`) : kind === 'words' || kind === 'vowels' ? T(n < 3 ? `Lesson ${n} done!` : 'Words done!', n < 3 ? lessonMn(n) + ' дууслаа!' : undefined) : T(kind === 'ending' ? 'Ending done!' : kind === 'rule' ? 'Grammar done!' : kind === 'review' ? 'Review done!' : `Lesson ${n} practiced!`, kind === 'ride' ? lessonMn(n) + ' дууслаа!' : undefined), s ? st : null, [['+' + coins, 'coins'], [best, 'best run'], [wrong, wrong === 1 ? 'miss' : 'misses']],
-      !s ? null : letters && st === 3 && part(p) ? ['Next letters', () => round(s), true, left] : rest ? ['Next words', () => round(s), true, `${words(n).length - rest} of ${words(n).length} words learned.`] : n === ENDLESS ? ['Review again', () => round(s)] : raceNext(p, s) ? ['Race this lesson', () => race(s), true, left] : !over ? ['Try again', () => round(s), true, left] : [goLabel(p, on), () => begin(on), true]);
+    ending(!s ? T('Practice done!') : letters ? T(`Letters, part ${letters} of ${parts()}`, `Үсэг ${letters}/${parts()}`) : kind === 'words' || kind === 'vowels' ? T(n < 3 ? `Lesson ${n} done!` : 'Words done!', n < 3 ? lessonMn(n) + ' дууслаа!' : undefined) : T(kind === 'ending' ? 'Ending done!' : kind === 'rule' ? 'Grammar done!' : kind === 'review' ? 'Review done!' : `Lesson ${n} practiced!`, kind === 'ride' ? lessonMn(n) + ' дууслаа!' : undefined), s ? st : null, [['+' + coins, 'coins'], [best, 'best run'], s ? [share + '%', 'right'] : [wrong, wrong === 1 ? 'miss' : 'misses']],
+      !s ? null : letters && st === 3 && part(p) ? ['Next letters', () => round(s), true, left] : rest ? ['Next words', () => round(s), true, `${words(n).length - rest} of ${words(n).length} words learned.`] : n === ENDLESS ? ['Review again', () => round(s)] : raceNext(p, s) ? ['Race this lesson', () => race(s), true, left] : !over ? ['Try again', () => round(s), true, st < 3 ? `${THREE}% right gives 3 stars. ${left}`.trim() : left] : [goLabel(p, on), () => begin(on), true]);
   }
   step();
 }
+// The stars of a round, in % of its questions that were right the first time.
+const THREE = 85, TWO = 65;
 const skipTo = s => round(null, makeTest(me(), s), s);
 let fresh = null;                         // what came to the camp last, so the camp opens there and shows its name
 function ending(title, st, nums, extra) {   // title comes from T, already escaped; extra is a second button: label, action, whether it is the main one, and a line to show above it
@@ -1076,7 +1078,7 @@ app.addEventListener('click', e => { const b = e.target.closest('[data-say]'); i
 // play.html#lesson-9 (or #review-9) comes from the class pages: it opens on the map as always, with that lesson on the class button; play.html#save-... carries progress from another device. The name is asked on every visit.
 // A phone can keep the page open for days. On the website, coming back to the map or to the page looks for a newer version (version.txt, written by build.py) and
 // loads it, never in the middle of a round, once for each version, and with the same player. The app has its own copy and never does this.
-const VERSION = '471558402a4a', visit = (k, v) => { try { return v === undefined ? sessionStorage.getItem(k) : v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch { return null; } };
+const VERSION = 'cdcdb834de2b', visit = (k, v) => { try { return v === undefined ? sessionStorage.getItem(k) : v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch { return null; } };
 let looked = Date.now();
 async function renew(wait = 60000) { if (!/\.github\.io$/.test(location.hostname) || Date.now() - looked < wait) return; looked = Date.now();
   try { const res = await fetch('version.txt?' + looked, { cache:'no-store' }), v = res.ok && (await res.text()).trim(); if (!v || v === VERSION || visit('tried') === v || $('.round') || $('#join') || document.querySelector('dialog[open]')) return;
