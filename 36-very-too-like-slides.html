@@ -1,0 +1,94 @@
+<!doctype html><html lang="mn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Lesson 36: Very, too, and like</title><style>
+:root { --bg:#fbf7ef; --ink:#1f2a37; --muted:#6b7280; --accent:#b4232a; --card:#fff; --line:#e5dccb; }
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; background:var(--bg); color:var(--ink); font-family:"Noto Sans", "Helvetica Neue", Arial, sans-serif; }
+.slide { display:none; height:100vh; padding:5vh 6vw 9vh; flex-direction:column; justify-content:safe center; overflow:auto; }
+.slide.on { display:flex; }
+h1 { font-size:9vh; margin:0 0 2vh; color:var(--accent); }
+h2 { font-size:6vh; margin:0 0 4vh; }
+.sub { font-size:4.5vh; color:var(--muted); }
+.q .sub { font-size:3vh; }
+.goal { font-size:4vh; margin-top:5vh; max-width:70vw; }
+ul { font-size:4vh; line-height:1.45; margin:0 0 3vh; padding-left:1.2em; }
+.cards { display:grid; grid-template-columns:repeat(3,1fr); gap:2.5vh; }
+.card { background:var(--card); border:2px solid var(--line); border-radius:2vh; padding:2.5vh; text-align:center; cursor:pointer; min-height:23vh; }
+.mn { font-size:6vh; font-weight:700; }
+.say { font-size:2.8vh; color:var(--muted); } .say i { font-style:normal; opacity:.45; }
+.en { font-size:3.6vh; margin-top:1vh; }
+.eg { font-size:2.8vh; color:var(--muted); }
+.letters { grid-template-columns:repeat(4,1fr); gap:1.6vh; }
+.letters .card { padding:1.2vh 1vh; min-height:23.5vh; }
+.letters .mn { font-size:6.5vh; line-height:1.15; }
+.letters .en { font-size:2.7vh; margin-top:.5vh; }
+.letters .eg { font-size:2.2vh; }
+.hide .en, .hide.en, .hide .ans { visibility:hidden; }
+.ex { display:grid; grid-template-columns:auto 1fr; gap:1vh 4vw; font-size:4.6vh; align-items:baseline; }
+.ex .en { margin:0; color:var(--muted); cursor:pointer; }
+.line { font-size:4.8vh; margin-bottom:2.2vh; cursor:pointer; }
+.who { color:var(--accent); font-weight:700; margin-right:1.5vw; }
+.line .en { font-size:3.2vh; color:var(--muted); margin:0 0 0 4vw; }
+.q { font-size:5.5vh; margin-bottom:2.5vh; cursor:pointer; }
+.ans { color:var(--accent); font-weight:700; margin-left:3vw; }
+.blank { display:inline-block; min-width:1.6em; padding:0 .1em; text-align:center; border-bottom:.07em solid var(--ink); line-height:1.1; }
+.blank .ans { margin:0; }
+.grid { border-collapse:collapse; font-size:4.4vh; margin:0 0 3vh; }
+.grid th { text-align:left; color:var(--muted); font-size:3vh; font-weight:600; padding:0 4vw 1vh 0; }
+.grid td { padding:.6vh 4vw .6vh 0; border-top:2px solid var(--line); font-weight:700; }
+.grid td:first-child { font-weight:400; font-size:3.2vh; color:var(--muted); }
+.src { position:fixed; left:6vw; bottom:3vh; font-size:2.2vh; color:var(--muted); }
+.nav { position:fixed; right:4vw; bottom:3vh; font-size:2.4vh; color:var(--muted); }
+.go { display:none; }
+/* touch screens: buttons to move, since there are no arrow keys */
+@media (pointer:coarse), (max-width:700px) {
+  .slide { padding-bottom:84px; height:100dvh; }
+  .go { display:block; position:fixed; bottom:12px; width:64px; height:52px; font-size:26px; border:2px solid var(--line);
+    border-radius:12px; background:var(--card); color:var(--accent); touch-action:manipulation; }
+  .go:disabled { opacity:.35; }
+  .prev { left:16px; } .next { right:16px; }
+  .nav { left:0; right:0; bottom:0; height:76px; line-height:76px; text-align:center; font-size:15px; background:var(--bg); }
+  .card, .line, .q, .en { -webkit-tap-highlight-color:transparent; }
+  .src { bottom:80px; font-size:11px; }
+}
+/* phones held upright: sizes follow the width, long slides scroll */
+@media (max-width:700px) and (orientation:portrait) {
+  .slide { padding:20px 18px 96px; }
+  h1 { font-size:40px; } h2 { font-size:26px; margin-bottom:16px; }
+  .sub { font-size:20px; } .q .sub { font-size:16px; } .goal { font-size:19px; margin-top:24px; max-width:none; }
+  ul { font-size:18px; margin-bottom:18px; }
+  .cards, .letters { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+  .card, .letters .card { min-height:112px; padding:12px 6px; border-radius:12px; }
+  .mn, .letters .mn { font-size:25px; overflow-wrap:anywhere; } .say { font-size:15px; }
+  .en, .letters .en { font-size:17px; margin-top:6px; } .eg, .letters .eg { font-size:15px; }
+  .ex { grid-template-columns:1fr; gap:4px; font-size:22px; } .ex .en { margin-bottom:12px; }
+  .line { font-size:22px; margin-bottom:14px; } .line .en { font-size:17px; margin-left:16px; }
+  .q { font-size:22px; margin-bottom:18px; } .ans { margin-left:10px; }
+  .grid { font-size:16px; width:100%; } .grid th { font-size:13px; padding:0 6px 4px 0; }
+  .grid td { padding:6px 6px 6px 0; } .grid td:first-child { font-size:14px; }
+  .src { position:static; margin-top:16px; }
+}
+</style></head><body><section class="slide"><div><div class="sub">Lesson 36</div><h1>Энэ өмд дэндүү үнэтэй байна</h1><div class="sub">Very, too, and like</div><div class="goal">Make a describing word stronger, and say what something is like.</div></div></section><section class="slide"><div><h2>New words 1 of 3</h2><div class="cards"><div class="card hide"><div class="mn">дэндүү</div><div class="say">dendüü</div><div class="en">too (too much)</div></div><div class="card hide"><div class="mn">хэтэрхий</div><div class="say">khet<i>e</i>rkhii</div><div class="en">far too</div></div><div class="card hide"><div class="mn">шиг</div><div class="say">shig</div><div class="en">like (after the word)</div></div><div class="card hide"><div class="mn">жижигхэн</div><div class="say">jij<i>i</i>gkh<i>e</i>n</div><div class="en">tiny</div></div><div class="card hide"><div class="mn">хар</div><div class="say">khar</div><div class="en">black</div></div><div class="card hide"><div class="mn">цагаан</div><div class="say">tsagaan</div><div class="en">white</div></div></div></div></section><section class="slide"><div><h2>New words 2 of 3</h2><div class="cards"><div class="card hide"><div class="mn">цэнхэр</div><div class="say">tsenkh<i>e</i>r</div><div class="en">light blue</div></div><div class="card hide"><div class="mn">цав цагаан</div><div class="say">tsav tsagaan</div><div class="en">snow-white</div></div><div class="card hide"><div class="mn">хав хар</div><div class="say">khav khar</div><div class="en">pitch-black</div></div><div class="card hide"><div class="mn">ув улаан</div><div class="say">uv ulaan</div><div class="en">bright red</div></div><div class="card hide"><div class="mn">өмд</div><div class="say">ömd</div><div class="en">trousers</div></div><div class="card hide"><div class="mn">алдаа</div><div class="say">aldaa</div><div class="en">mistake</div></div></div></div></section><section class="slide"><div><h2>New words 3 of 3</h2><div class="cards"><div class="card hide"><div class="mn">дэвтэр</div><div class="say">devt<i>e</i>r</div><div class="en">notebook</div></div><div class="card hide"><div class="mn">олон</div><div class="say">ol<i>o</i>n</div><div class="en">many</div></div><div class="card hide"><div class="mn">цүнх</div><div class="say">tsünkh</div><div class="en">bag</div></div></div></div></section><section class="slide"><div><h2>Very and too</h2><ul><li>маш means &quot;very&quot;. их (much) can also mean &quot;very&quot;.</li><li>дэндүү and хэтэрхий mean &quot;too&quot;: more than you want.</li></ul><div class="ex"><div class="mn">Миний нохой маш хөөрхөн.</div><div class="en hide">My dog is very cute.</div><div class="mn">Энэ өмд дэндүү үнэтэй байна.</div><div class="en hide">These trousers are too expensive.</div><div class="mn">Чи хэтэрхий олон алдаа хийсэн.</div><div class="en hide">You made far too many mistakes.</div></div><div class="src">Mongolian Grammar pp. 214, 219–220</div></div></section><section class="slide"><div><h2>Snow-white and pitch-black</h2><ul><li>For colors and heat, say the first piece of the word with -в, and then the whole word: ца + в → цав цагаан.</li><li>хар → хав хар, улаан → ув улаан, ногоон → нов ногоон, халуун → хав халуун.</li></ul><div class="ex"><div class="mn">Өчигдөр дэлгүүрт ув улаан алим байсан.</div><div class="en hide">Yesterday there were bright red apples in the shop.</div><div class="mn">Ээж надад хав халуун цай өгсөн.</div><div class="en hide">Mother gave me piping hot tea.</div></div><div class="src">Mongolian Grammar p. 219</div></div></section><section class="slide"><div><h2>Smaller and softer: -хан</h2><ul><li>-хан, -хэн, -хон or -хөн makes a word small or friendly: жижиг → жижигхэн, &quot;tiny&quot;.</li><li>A final н drops: ногоон → ногоохон, &quot;greenish&quot;.</li></ul><div class="ex"><div class="mn">Би жижигхэн цэнхэр дэвтэр авсан.</div><div class="en hide">I bought a tiny light blue notebook.</div></div><div class="src">Mongolian Grammar pp. 214, 218</div></div></section><section class="slide"><div><h2>Like: шиг</h2><ul><li>шиг comes after the word: монгол хүн шиг, &quot;like a Mongolian&quot;.</li></ul><div class="ex"><div class="mn">Тэр монгол хүн шиг ярьдаг.</div><div class="en hide">He speaks like a Mongolian.</div><div class="mn">Чи туулай шиг хурдан гүйдэг.</div><div class="en hide">You run fast like a hare.</div></div><div class="src">Mongolian Grammar pp. 216, 287, 321</div></div></section><section class="slide"><div><h2>Conversation</h2><div class="line hide"><span class="who">А</span>Энэ өмд ямар үнэтэй вэ?<div class="en">How much are these trousers? (ямар = what kind of, Lesson 40)</div></div><div class="line hide"><span class="who">Б</span>Тавин мянга.<div class="en">Fifty thousand.</div></div><div class="line hide"><span class="who">А</span>Дэндүү үнэтэй байна!<div class="en">That is too expensive!</div></div><div class="line hide"><span class="who">Б</span>Энэ жижигхэн цүнх хямд. Ув улаан, маш хөөрхөн!<div class="en">This tiny bag is cheap. Bright red, very cute!</div></div></div></section><section class="slide"><div><h2>The first piece with -в</h2><div class="q hide">цагаан → <span class="blank"><span class="ans">цав цагаан</span></span></div><div class="q hide">хар → <span class="blank"><span class="ans">хав хар</span></span></div><div class="q hide">улаан → <span class="blank"><span class="ans">ув улаан</span></span></div><div class="q hide">ногоон → <span class="blank"><span class="ans">нов ногоон</span></span></div><div class="q hide">халуун → <span class="blank"><span class="ans">хав халуун</span></span></div></div></section><section class="slide"><div><h2>Very, too or like?</h2><div class="q hide">Энэ өмд <span class="blank"><span class="ans">дэндүү</span></span> үнэтэй байна. (These trousers are too expensive.)</div><div class="q hide">Миний нохой <span class="blank"><span class="ans">маш</span></span> хөөрхөн. (My dog is very cute.)</div><div class="q hide">Тэр монгол хүн <span class="blank"><span class="ans">шиг</span></span> ярьдаг. (He speaks like a Mongolian.)</div><div class="q hide">Чи туулай <span class="blank"><span class="ans">шиг</span></span> хурдан гүйдэг. (You run fast like a hare.)</div></div></section><section class="slide"><div><h2>Write it in Mongolian</h2><div class="q hide">My dog is very cute.<span class="ans">Миний нохой маш хөөрхөн.</span></div><div class="q hide">These trousers are too expensive.<span class="ans">Энэ өмд дэндүү үнэтэй байна.</span></div><div class="q hide">You made far too many mistakes.<span class="ans">Чи хэтэрхий олон алдаа хийсэн.</span></div><div class="q hide">Mother gave me piping hot tea.<span class="ans">Ээж надад хав халуун цай өгсөн.</span></div><div class="q hide">He speaks like a Mongolian.<span class="ans">Тэр монгол хүн шиг ярьдаг.</span></div></div></section><section class="slide"><div><h2>Write it in Mongolian</h2><div class="q hide">You run fast like a hare.<span class="ans">Чи туулай шиг хурдан гүйдэг.</span></div></div></section><section class="slide"><div><h2>Your turn</h2><ul><li>Point at things and name the color: цав цагаан, хав хар, ув улаан, нов ногоон.</li><li>Bargain: Дэндүү үнэтэй байна!</li><li>Say what someone is like: ... шиг хурдан, ... шиг том.</li><li>Describe your pet: Миний ... маш ...</li></ul></div></section><div class="nav"></div><button class="go prev" aria-label="Previous slide">←</button><button class="go next" aria-label="Next slide">→</button><script>
+const slides=[...document.querySelectorAll('.slide')]; let i=0;
+const prev=document.querySelector('.prev'), next=document.querySelector('.next');
+const touch=matchMedia('(pointer:coarse), (max-width:700px)');
+prev.onclick=()=>show(i-1); next.onclick=()=>show(i+1);
+// swipe left or right to move; a mostly vertical drag is a scroll
+let start=null;
+document.addEventListener('touchstart',ev=>{ start=ev.touches.length===1?ev.touches[0]:null; },{passive:true});
+document.addEventListener('touchend',ev=>{ if(!start) return; const t=ev.changedTouches[0], dx=t.clientX-start.clientX, dy=t.clientY-start.clientY;
+  start=null; if(Math.abs(dx)>60 && Math.abs(dx)>2*Math.abs(dy)) show(i+(dx<0?1:-1)); },{passive:true});
+// shrink a slide's content until it fits the screen
+const upright=matchMedia('(max-width:700px) and (orientation:portrait)');
+function fit(s){ const b=s.firstElementChild; let z=1; b.style.zoom=1;
+  if(upright.matches) return;  // on a phone the slide scrolls instead
+  while(s.scrollHeight>s.clientHeight+2 && z>0.5){ z-=0.04; b.style.zoom=z; } }
+addEventListener('resize',()=>fit(slides[i]));
+function show(n){ i=Math.max(0,Math.min(slides.length-1,n)); slides.forEach((s,k)=>s.classList.toggle('on',k===i));
+  fit(slides[i]);
+  slides[i].scrollTop=0; prev.disabled=i===0; next.disabled=i===slides.length-1;
+  document.querySelector('.nav').textContent=(i+1)+' / '+slides.length+(touch.matches?' · tap to reveal':'   ← →  move · click to reveal'); }
+document.addEventListener('keydown',ev=>{ if(['ArrowRight',' ','PageDown'].includes(ev.key)) show(i+1);
+  if(['ArrowLeft','PageUp'].includes(ev.key)) show(i-1); });
+document.addEventListener('click',ev=>{ const t=ev.target.closest('.hide, .shown');
+  if(t){ t.classList.toggle('hide'); t.classList.toggle('shown'); } });
+show(0);
+</script></body></html>

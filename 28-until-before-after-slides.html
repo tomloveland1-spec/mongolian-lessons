@@ -1,0 +1,94 @@
+<!doctype html><html lang="mn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Lesson 28: Until, before and after</title><style>
+:root { --bg:#fbf7ef; --ink:#1f2a37; --muted:#6b7280; --accent:#b4232a; --card:#fff; --line:#e5dccb; }
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; background:var(--bg); color:var(--ink); font-family:"Noto Sans", "Helvetica Neue", Arial, sans-serif; }
+.slide { display:none; height:100vh; padding:5vh 6vw 9vh; flex-direction:column; justify-content:safe center; overflow:auto; }
+.slide.on { display:flex; }
+h1 { font-size:9vh; margin:0 0 2vh; color:var(--accent); }
+h2 { font-size:6vh; margin:0 0 4vh; }
+.sub { font-size:4.5vh; color:var(--muted); }
+.q .sub { font-size:3vh; }
+.goal { font-size:4vh; margin-top:5vh; max-width:70vw; }
+ul { font-size:4vh; line-height:1.45; margin:0 0 3vh; padding-left:1.2em; }
+.cards { display:grid; grid-template-columns:repeat(3,1fr); gap:2.5vh; }
+.card { background:var(--card); border:2px solid var(--line); border-radius:2vh; padding:2.5vh; text-align:center; cursor:pointer; min-height:23vh; }
+.mn { font-size:6vh; font-weight:700; }
+.say { font-size:2.8vh; color:var(--muted); } .say i { font-style:normal; opacity:.45; }
+.en { font-size:3.6vh; margin-top:1vh; }
+.eg { font-size:2.8vh; color:var(--muted); }
+.letters { grid-template-columns:repeat(4,1fr); gap:1.6vh; }
+.letters .card { padding:1.2vh 1vh; min-height:23.5vh; }
+.letters .mn { font-size:6.5vh; line-height:1.15; }
+.letters .en { font-size:2.7vh; margin-top:.5vh; }
+.letters .eg { font-size:2.2vh; }
+.hide .en, .hide.en, .hide .ans { visibility:hidden; }
+.ex { display:grid; grid-template-columns:auto 1fr; gap:1vh 4vw; font-size:4.6vh; align-items:baseline; }
+.ex .en { margin:0; color:var(--muted); cursor:pointer; }
+.line { font-size:4.8vh; margin-bottom:2.2vh; cursor:pointer; }
+.who { color:var(--accent); font-weight:700; margin-right:1.5vw; }
+.line .en { font-size:3.2vh; color:var(--muted); margin:0 0 0 4vw; }
+.q { font-size:5.5vh; margin-bottom:2.5vh; cursor:pointer; }
+.ans { color:var(--accent); font-weight:700; margin-left:3vw; }
+.blank { display:inline-block; min-width:1.6em; padding:0 .1em; text-align:center; border-bottom:.07em solid var(--ink); line-height:1.1; }
+.blank .ans { margin:0; }
+.grid { border-collapse:collapse; font-size:4.4vh; margin:0 0 3vh; }
+.grid th { text-align:left; color:var(--muted); font-size:3vh; font-weight:600; padding:0 4vw 1vh 0; }
+.grid td { padding:.6vh 4vw .6vh 0; border-top:2px solid var(--line); font-weight:700; }
+.grid td:first-child { font-weight:400; font-size:3.2vh; color:var(--muted); }
+.src { position:fixed; left:6vw; bottom:3vh; font-size:2.2vh; color:var(--muted); }
+.nav { position:fixed; right:4vw; bottom:3vh; font-size:2.4vh; color:var(--muted); }
+.go { display:none; }
+/* touch screens: buttons to move, since there are no arrow keys */
+@media (pointer:coarse), (max-width:700px) {
+  .slide { padding-bottom:84px; height:100dvh; }
+  .go { display:block; position:fixed; bottom:12px; width:64px; height:52px; font-size:26px; border:2px solid var(--line);
+    border-radius:12px; background:var(--card); color:var(--accent); touch-action:manipulation; }
+  .go:disabled { opacity:.35; }
+  .prev { left:16px; } .next { right:16px; }
+  .nav { left:0; right:0; bottom:0; height:76px; line-height:76px; text-align:center; font-size:15px; background:var(--bg); }
+  .card, .line, .q, .en { -webkit-tap-highlight-color:transparent; }
+  .src { bottom:80px; font-size:11px; }
+}
+/* phones held upright: sizes follow the width, long slides scroll */
+@media (max-width:700px) and (orientation:portrait) {
+  .slide { padding:20px 18px 96px; }
+  h1 { font-size:40px; } h2 { font-size:26px; margin-bottom:16px; }
+  .sub { font-size:20px; } .q .sub { font-size:16px; } .goal { font-size:19px; margin-top:24px; max-width:none; }
+  ul { font-size:18px; margin-bottom:18px; }
+  .cards, .letters { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+  .card, .letters .card { min-height:112px; padding:12px 6px; border-radius:12px; }
+  .mn, .letters .mn { font-size:25px; overflow-wrap:anywhere; } .say { font-size:15px; }
+  .en, .letters .en { font-size:17px; margin-top:6px; } .eg, .letters .eg { font-size:15px; }
+  .ex { grid-template-columns:1fr; gap:4px; font-size:22px; } .ex .en { margin-bottom:12px; }
+  .line { font-size:22px; margin-bottom:14px; } .line .en { font-size:17px; margin-left:16px; }
+  .q { font-size:22px; margin-bottom:18px; } .ans { margin-left:10px; }
+  .grid { font-size:16px; width:100%; } .grid th { font-size:13px; padding:0 6px 4px 0; }
+  .grid td { padding:6px 6px 6px 0; } .grid td:first-child { font-size:14px; }
+  .src { position:static; margin-top:16px; }
+}
+</style></head><body><section class="slide"><div><div class="sub">Lesson 28</div><h1>Намайг иртэл хүлээгээрэй</h1><div class="sub">Until, before and after</div><div class="goal">Say how long something goes on, and what comes before or after it.</div></div></section><section class="slide"><div><h2>New words 1 of 3</h2><div class="cards"><div class="card hide"><div class="mn">иртэл</div><div class="say">irt<i>e</i>l</div><div class="en">until someone comes (ирэх)</div></div><div class="card hide"><div class="mn">явтал</div><div class="say">yavt<i>a</i>l</div><div class="en">until someone goes (явах)</div></div><div class="card hide"><div class="mn">дуусах</div><div class="say">duus<i>a</i>kh</div><div class="en">to finish, to end</div></div><div class="card hide"><div class="mn">дуустал</div><div class="say">duust<i>a</i>l</div><div class="en">until it is finished (дуусах)</div></div><div class="card hide"><div class="mn">хүртэл</div><div class="say">khürt<i>e</i>l</div><div class="en">until, as far as (after a time or a place)</div></div><div class="card hide"><div class="mn">өмнө</div><div class="say">ömn<i>ö</i></div><div class="en">before</div></div></div></div></section><section class="slide"><div><h2>New words 2 of 3</h2><div class="cards"><div class="card hide"><div class="mn">дараа</div><div class="say">daraa</div><div class="en">after</div></div><div class="card hide"><div class="mn">хоолны өмнө</div><div class="say">khoolnii ömn<i>ö</i></div><div class="en">before the meal</div></div><div class="card hide"><div class="mn">хоолны дараа</div><div class="say">khoolnii daraa</div><div class="en">after the meal</div></div><div class="card hide"><div class="mn">ирэхийн өмнө</div><div class="say">ir<i>e</i>khiin ömn<i>ö</i></div><div class="en">before someone comes (ирэх)</div></div><div class="card hide"><div class="mn">явахын өмнө</div><div class="say">yav<i>a</i>khiin ömn<i>ö</i></div><div class="en">before someone goes (явах)</div></div><div class="card hide"><div class="mn">ирсний дараа</div><div class="say">irsnii daraa</div><div class="en">after someone came (ирэх)</div></div></div></div></section><section class="slide"><div><h2>New words 3 of 3</h2><div class="cards"><div class="card hide"><div class="mn">явсны дараа</div><div class="say">yavsnii daraa</div><div class="en">after someone went (явах)</div></div><div class="card hide"><div class="mn">эм</div><div class="say">em</div><div class="en">medicine</div></div></div></div></section><section class="slide"><div><h2>Until is an ending: -тал</h2><ul><li>Take off -х and its vowel and add -тал, -тэл, -тол or -төл: ирэх → иртэл.</li><li>The &quot;until&quot; part comes first. What goes on until then comes last.</li><li>Someone else in the &quot;until&quot; part takes the lesson 12 ending, as with &quot;if&quot;: намайг иртэл.</li></ul><div class="ex"><div class="mn">Намайг иртэл хүлээгээрэй!</div><div class="en hide">Please wait until I come!</div><div class="mn">Багшийг иртэл би энд хүлээнэ.</div><div class="en hide">I will wait here until the teacher comes.</div><div class="mn">Чамайг хоолоо хийж дуустал би ном уншина.</div><div class="en hide">I will read a book until you finish cooking.</div></div><div class="src">Mongolian Grammar pp. 167, 391</div></div></section><section class="slide"><div><h2>After a time or a place: хүртэл</h2><ul><li>A time or a place has no verb, so use the word хүртэл after it.</li><li>With a time it means &quot;until&quot;. With a place it means &quot;as far as&quot;.</li><li>On a verb you may also hear -х хүртэл: ирэх хүртэл means the same as иртэл.</li></ul><div class="ex"><div class="mn">Би таныг таван цаг хүртэл хүлээнэ.</div><div class="en hide">I will wait for you until five o&#x27;clock. (polite)</div><div class="mn">Бид хот хүртэл явна.</div><div class="en hide">We will go as far as the city.</div></div><div class="src">Mongolian Grammar pp. 105, 286, 314–315, 370</div></div></section><section class="slide"><div><h2>Before and after a thing: өмнө, дараа</h2><ul><li>өмнө (before) and дараа (after) come after the word, not in front of it.</li><li>The word takes the possessive ending: хоол → хоолны өмнө, &quot;before the meal&quot;.</li></ul><div class="ex"><div class="mn">Энэ эмийг хоолны өмнө уугаарай!</div><div class="en hide">Please take this medicine before the meal!</div><div class="mn">Би хоолны дараа цай уудаг.</div><div class="en hide">I drink tea after the meal.</div></div><div class="src">Mongolian Grammar pp. 115, 179, 380</div></div></section><section class="slide"><div><h2>Before and after an action</h2><ul><li>Before: the -х form with the possessive ending, then өмнө: явах → явахын өмнө.</li><li>After: the -сан form with the possessive ending, then дараа: явсан → явсны дараа.</li><li>The same person does both? Add the &quot;own&quot; ending: явахынхаа өмнө, боссоныхоо дараа.</li></ul><div class="ex"><div class="mn">Чамайг явсны дараа миний найз ирсэн.</div><div class="en hide">After you left, my friend came.</div><div class="mn">Би хөдөө явахынхаа өмнө түүнтэй уулзана.</div><div class="en hide">Before I go to the countryside, I will meet her.</div><div class="mn">Та явахынхаа өмнө манайд ирээрэй.</div><div class="en hide">Before you go, please come to our home. (polite)</div></div><div class="src">Mongolian Grammar pp. 143, 148, 313–314</div></div></section><section class="slide"><div><h2>Conversation</h2><div class="line hide"><span class="who">А</span>Чи хэзээ явах вэ?<div class="en">When will you leave?</div></div><div class="line hide"><span class="who">Б</span>Би хоолны дараа явна.<div class="en">I will leave after the meal.</div></div><div class="line hide"><span class="who">А</span>Явахынхаа өмнө надтай уулзаарай.<div class="en">Before you go, please meet me.</div></div><div class="line hide"><span class="who">Б</span>За. Чи хаана байх вэ?<div class="en">OK. Where will you be?</div></div><div class="line hide"><span class="who">А</span>Би таван цаг хүртэл гэртээ байна. Намайг иртэл хүлээгээрэй!<div class="en">I will be at home until five. Please wait until I come!</div></div></div></section><section class="slide"><div><h2>Make the &quot;until&quot; form: -тал, -тэл, -тол or -төл?</h2><div class="q hide">явах → <span class="blank"><span class="ans">явтал</span></span></div><div class="q hide">ирэх → <span class="blank"><span class="ans">иртэл</span></span></div><div class="q hide">дуусах → <span class="blank"><span class="ans">дуустал</span></span></div><div class="q hide">босох → <span class="blank"><span class="ans">бостол</span></span></div><div class="q hide">өгөх → <span class="blank"><span class="ans">өгтөл</span></span></div></div></section><section class="slide"><div><h2>-тал or хүртэл?</h2><div class="q hide">Намайг <span class="blank"><span class="ans">иртэл</span></span> хүлээгээрэй! (Please wait until I come!)</div><div class="q hide">Би таныг таван <span class="blank"><span class="ans">цаг хүртэл</span></span> хүлээнэ. (I will wait for you until five o&#x27;clock.)</div><div class="q hide">Бид <span class="blank"><span class="ans">хот хүртэл</span></span> явна. (We will go as far as the city.)</div><div class="q hide">Багшийг <span class="blank"><span class="ans">иртэл</span></span> би энд хүлээнэ. (I will wait here until the teacher comes.)</div></div></section><section class="slide"><div><h2>Before or after: which form?</h2><div class="q hide">Энэ эмийг <span class="blank"><span class="ans">хоолны</span></span> өмнө уугаарай! (Please take this medicine before the meal!)</div><div class="q hide">Чамайг <span class="blank"><span class="ans">явсны</span></span> дараа миний найз ирсэн. (After you left, my friend came.)</div><div class="q hide">Та <span class="blank"><span class="ans">явахынхаа</span></span> өмнө манайд ирээрэй. (Before you go, please come to our home.)</div><div class="q hide">Би хөдөө <span class="blank"><span class="ans">явахынхаа</span></span> өмнө түүнтэй уулзана. (Before I go to the countryside, I will meet her.)</div></div></section><section class="slide"><div><h2>Write it in Mongolian</h2><div class="q hide">Please wait until I come!<span class="ans">Намайг иртэл хүлээгээрэй!</span></div><div class="q hide">I will wait for you until five o&#x27;clock. (polite)<span class="ans">Би таныг таван цаг хүртэл хүлээнэ.</span></div><div class="q hide">I drink tea after the meal.<span class="ans">Би хоолны дараа цай уудаг.</span></div><div class="q hide">After you left, my friend came.<span class="ans">Чамайг явсны дараа миний найз ирсэн.</span></div><div class="q hide">Before you go, please come to our home. (polite)<span class="ans">Та явахынхаа өмнө манайд ирээрэй.</span></div></div></section><section class="slide"><div><h2>Write it in Mongolian</h2><div class="q hide">We will go as far as the city.<span class="ans">Бид хот хүртэл явна.</span></div></div></section><section class="slide"><div><h2>Your turn</h2><ul><li>Say how long you will be here: Би ... цаг хүртэл энд байна.</li><li>Say what you do before and after a meal: Би хоолны өмнө ... / хоолны дараа ...</li><li>Ask someone to wait: Намайг ... хүлээгээрэй!</li><li>Say what you do after you get up: Би боссоныхоо дараа ...</li></ul></div></section><div class="nav"></div><button class="go prev" aria-label="Previous slide">←</button><button class="go next" aria-label="Next slide">→</button><script>
+const slides=[...document.querySelectorAll('.slide')]; let i=0;
+const prev=document.querySelector('.prev'), next=document.querySelector('.next');
+const touch=matchMedia('(pointer:coarse), (max-width:700px)');
+prev.onclick=()=>show(i-1); next.onclick=()=>show(i+1);
+// swipe left or right to move; a mostly vertical drag is a scroll
+let start=null;
+document.addEventListener('touchstart',ev=>{ start=ev.touches.length===1?ev.touches[0]:null; },{passive:true});
+document.addEventListener('touchend',ev=>{ if(!start) return; const t=ev.changedTouches[0], dx=t.clientX-start.clientX, dy=t.clientY-start.clientY;
+  start=null; if(Math.abs(dx)>60 && Math.abs(dx)>2*Math.abs(dy)) show(i+(dx<0?1:-1)); },{passive:true});
+// shrink a slide's content until it fits the screen
+const upright=matchMedia('(max-width:700px) and (orientation:portrait)');
+function fit(s){ const b=s.firstElementChild; let z=1; b.style.zoom=1;
+  if(upright.matches) return;  // on a phone the slide scrolls instead
+  while(s.scrollHeight>s.clientHeight+2 && z>0.5){ z-=0.04; b.style.zoom=z; } }
+addEventListener('resize',()=>fit(slides[i]));
+function show(n){ i=Math.max(0,Math.min(slides.length-1,n)); slides.forEach((s,k)=>s.classList.toggle('on',k===i));
+  fit(slides[i]);
+  slides[i].scrollTop=0; prev.disabled=i===0; next.disabled=i===slides.length-1;
+  document.querySelector('.nav').textContent=(i+1)+' / '+slides.length+(touch.matches?' · tap to reveal':'   ← →  move · click to reveal'); }
+document.addEventListener('keydown',ev=>{ if(['ArrowRight',' ','PageDown'].includes(ev.key)) show(i+1);
+  if(['ArrowLeft','PageUp'].includes(ev.key)) show(i-1); });
+document.addEventListener('click',ev=>{ const t=ev.target.closest('.hide, .shown');
+  if(t){ t.classList.toggle('hide'); t.classList.toggle('shown'); } });
+show(0);
+</script></body></html>

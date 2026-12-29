@@ -1,0 +1,94 @@
+<!doctype html><html lang="mn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Lesson 42: Mine, myself, alone</title><style>
+:root { --bg:#fbf7ef; --ink:#1f2a37; --muted:#6b7280; --accent:#b4232a; --card:#fff; --line:#e5dccb; }
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; background:var(--bg); color:var(--ink); font-family:"Noto Sans", "Helvetica Neue", Arial, sans-serif; }
+.slide { display:none; height:100vh; padding:5vh 6vw 9vh; flex-direction:column; justify-content:safe center; overflow:auto; }
+.slide.on { display:flex; }
+h1 { font-size:9vh; margin:0 0 2vh; color:var(--accent); }
+h2 { font-size:6vh; margin:0 0 4vh; }
+.sub { font-size:4.5vh; color:var(--muted); }
+.q .sub { font-size:3vh; }
+.goal { font-size:4vh; margin-top:5vh; max-width:70vw; }
+ul { font-size:4vh; line-height:1.45; margin:0 0 3vh; padding-left:1.2em; }
+.cards { display:grid; grid-template-columns:repeat(3,1fr); gap:2.5vh; }
+.card { background:var(--card); border:2px solid var(--line); border-radius:2vh; padding:2.5vh; text-align:center; cursor:pointer; min-height:23vh; }
+.mn { font-size:6vh; font-weight:700; }
+.say { font-size:2.8vh; color:var(--muted); } .say i { font-style:normal; opacity:.45; }
+.en { font-size:3.6vh; margin-top:1vh; }
+.eg { font-size:2.8vh; color:var(--muted); }
+.letters { grid-template-columns:repeat(4,1fr); gap:1.6vh; }
+.letters .card { padding:1.2vh 1vh; min-height:23.5vh; }
+.letters .mn { font-size:6.5vh; line-height:1.15; }
+.letters .en { font-size:2.7vh; margin-top:.5vh; }
+.letters .eg { font-size:2.2vh; }
+.hide .en, .hide.en, .hide .ans { visibility:hidden; }
+.ex { display:grid; grid-template-columns:auto 1fr; gap:1vh 4vw; font-size:4.6vh; align-items:baseline; }
+.ex .en { margin:0; color:var(--muted); cursor:pointer; }
+.line { font-size:4.8vh; margin-bottom:2.2vh; cursor:pointer; }
+.who { color:var(--accent); font-weight:700; margin-right:1.5vw; }
+.line .en { font-size:3.2vh; color:var(--muted); margin:0 0 0 4vw; }
+.q { font-size:5.5vh; margin-bottom:2.5vh; cursor:pointer; }
+.ans { color:var(--accent); font-weight:700; margin-left:3vw; }
+.blank { display:inline-block; min-width:1.6em; padding:0 .1em; text-align:center; border-bottom:.07em solid var(--ink); line-height:1.1; }
+.blank .ans { margin:0; }
+.grid { border-collapse:collapse; font-size:4.4vh; margin:0 0 3vh; }
+.grid th { text-align:left; color:var(--muted); font-size:3vh; font-weight:600; padding:0 4vw 1vh 0; }
+.grid td { padding:.6vh 4vw .6vh 0; border-top:2px solid var(--line); font-weight:700; }
+.grid td:first-child { font-weight:400; font-size:3.2vh; color:var(--muted); }
+.src { position:fixed; left:6vw; bottom:3vh; font-size:2.2vh; color:var(--muted); }
+.nav { position:fixed; right:4vw; bottom:3vh; font-size:2.4vh; color:var(--muted); }
+.go { display:none; }
+/* touch screens: buttons to move, since there are no arrow keys */
+@media (pointer:coarse), (max-width:700px) {
+  .slide { padding-bottom:84px; height:100dvh; }
+  .go { display:block; position:fixed; bottom:12px; width:64px; height:52px; font-size:26px; border:2px solid var(--line);
+    border-radius:12px; background:var(--card); color:var(--accent); touch-action:manipulation; }
+  .go:disabled { opacity:.35; }
+  .prev { left:16px; } .next { right:16px; }
+  .nav { left:0; right:0; bottom:0; height:76px; line-height:76px; text-align:center; font-size:15px; background:var(--bg); }
+  .card, .line, .q, .en { -webkit-tap-highlight-color:transparent; }
+  .src { bottom:80px; font-size:11px; }
+}
+/* phones held upright: sizes follow the width, long slides scroll */
+@media (max-width:700px) and (orientation:portrait) {
+  .slide { padding:20px 18px 96px; }
+  h1 { font-size:40px; } h2 { font-size:26px; margin-bottom:16px; }
+  .sub { font-size:20px; } .q .sub { font-size:16px; } .goal { font-size:19px; margin-top:24px; max-width:none; }
+  ul { font-size:18px; margin-bottom:18px; }
+  .cards, .letters { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+  .card, .letters .card { min-height:112px; padding:12px 6px; border-radius:12px; }
+  .mn, .letters .mn { font-size:25px; overflow-wrap:anywhere; } .say { font-size:15px; }
+  .en, .letters .en { font-size:17px; margin-top:6px; } .eg, .letters .eg { font-size:15px; }
+  .ex { grid-template-columns:1fr; gap:4px; font-size:22px; } .ex .en { margin-bottom:12px; }
+  .line { font-size:22px; margin-bottom:14px; } .line .en { font-size:17px; margin-left:16px; }
+  .q { font-size:22px; margin-bottom:18px; } .ans { margin-left:10px; }
+  .grid { font-size:16px; width:100%; } .grid th { font-size:13px; padding:0 6px 4px 0; }
+  .grid td { padding:6px 6px 6px 0; } .grid td:first-child { font-size:14px; }
+  .src { position:static; margin-top:16px; }
+}
+</style></head><body><section class="slide"><div><div class="sub">Lesson 42</div><h1>Энэ ном минийх</h1><div class="sub">Mine, myself, alone</div><div class="goal">Say whose something is without the noun, and who did something themselves, alone or together.</div></div></section><section class="slide"><div><h2>New words 1 of 2</h2><div class="cards"><div class="card hide"><div class="mn">минийх</div><div class="say">miniikh</div><div class="en">mine</div></div><div class="card hide"><div class="mn">чинийх</div><div class="say">chiniikh</div><div class="en">yours (to a friend)</div></div><div class="card hide"><div class="mn">таных</div><div class="say">taniikh</div><div class="en">yours (polite)</div></div><div class="card hide"><div class="mn">манайх</div><div class="say">manaikh</div><div class="en">ours; our home</div></div><div class="card hide"><div class="mn">хэнийх</div><div class="say">kheniikh</div><div class="en">whose</div></div><div class="card hide"><div class="mn">өөрөө</div><div class="say">ööröö</div><div class="en">myself, yourself, himself</div></div></div></div></section><section class="slide"><div><h2>New words 2 of 2</h2><div class="cards"><div class="card hide"><div class="mn">өөрийнхөө</div><div class="say">ööriinkhöö</div><div class="en">one&#x27;s own</div></div><div class="card hide"><div class="mn">ганцаараа</div><div class="say">gantsaaraa</div><div class="en">alone</div></div><div class="card hide"><div class="mn">бүгдээрээ</div><div class="say">bügdeeree</div><div class="en">all together, everyone</div></div><div class="card hide"><div class="mn">бие биедээ</div><div class="say">biye biyedee</div><div class="en">to each other</div></div><div class="card hide"><div class="mn">үүнийг</div><div class="say">üüniig</div><div class="en">this (the thing acted on)</div></div><div class="card hide"><div class="mn">цэвэрлэх</div><div class="say">tsev<i>e</i>rl<i>e</i>kh</div><div class="en">to clean</div></div></div></div></section><section class="slide"><div><h2>Mine: add -х</h2><ul><li>Add -х to the possessive form and drop the noun: миний ном → минийх, &quot;mine&quot;.</li><li>It works on names and nouns too: Доржийнх, &quot;Dorj&#x27;s&quot;.</li></ul><div class="ex"><div class="mn">Энэ ном минийх.</div><div class="en hide">This book is mine.</div><div class="mn">Энэ хэнийх вэ?</div><div class="en hide">Whose is this?</div><div class="mn">Энэ морь манайх.</div><div class="en hide">This horse is ours.</div></div><div class="src">Mongolian Grammar pp. 101, 260–261</div></div></section><section class="slide"><div><h2>Myself: өөрөө</h2><ul><li>өөрөө is &quot;myself&quot;, &quot;yourself&quot; and &quot;himself&quot;, all in one word, for one person. For several people it is өөрсдөө.</li><li>&quot;My own&quot; or &quot;your own&quot; is өөрийнхөө, before the noun.</li></ul><div class="ex"><div class="mn">Би үүнийг өөрөө хийсэн.</div><div class="en hide">I made this myself.</div><div class="mn">Тэр өөрөө хийж чадна.</div><div class="en hide">He can do it himself.</div><div class="mn">Өөрийнхөө өрөөг цэвэрлээрэй!</div><div class="en hide">Please clean your own room!</div></div><div class="src">Mongolian Grammar pp. 261–262</div></div></section><section class="slide"><div><h2>Alone, together, each other</h2><ul><li>ганцаараа is &quot;alone&quot;, бүгдээрээ &quot;all together&quot;.</li><li>&quot;Each other&quot; is бие бие with an ending: бие биедээ, &quot;to each other&quot;.</li></ul><div class="ex"><div class="mn">Би гэртээ ганцаараа байна.</div><div class="en hide">I am at home alone.</div><div class="mn">Бид бүгдээрээ кино үзнэ.</div><div class="en hide">We will all watch a movie together.</div><div class="mn">Тэд бие биедээ захиа бичдэг.</div><div class="en hide">They write letters to each other.</div></div><div class="src">Mongolian Grammar pp. 226, 263</div></div></section><section class="slide"><div><h2>Conversation</h2><div class="line hide"><span class="who">А</span>Энэ малгай хэнийх вэ?<div class="en">Whose is this hat?</div></div><div class="line hide"><span class="who">Б</span>Минийх. Би өөрөө хийсэн.<div class="en">Mine. I made it myself.</div></div><div class="line hide"><span class="who">А</span>Маш гоё! Чи ганцаараа хийсэн үү?<div class="en">Very nice! Did you make it alone?</div></div><div class="line hide"><span class="who">Б</span>Үгүй, эмээтэйгээ хамт хийсэн.<div class="en">No, I made it together with my grandmother.</div></div></div></section><section class="slide"><div><h2>Mine, yours, whose: which form?</h2><div class="q hide">миний → <span class="blank"><span class="ans">минийх</span></span></div><div class="q hide">чиний → <span class="blank"><span class="ans">чинийх</span></span></div><div class="q hide">таны → <span class="blank"><span class="ans">таных</span></span></div><div class="q hide">манай → <span class="blank"><span class="ans">манайх</span></span></div><div class="q hide">Дорж → <span class="blank"><span class="ans">Доржийнх</span></span></div></div></section><section class="slide"><div><h2>Mine, yours, whose: which form?</h2><div class="q hide">Энэ ном <span class="blank"><span class="ans">минийх</span></span>. (This book is mine.)</div></div></section><section class="slide"><div><h2>Myself, alone, together</h2><div class="q hide">Би үүнийг <span class="blank"><span class="ans">өөрөө</span></span> хийсэн. (I made this myself.)</div><div class="q hide"><span class="blank"><span class="ans">Өөрийнхөө</span></span> өрөөг цэвэрлээрэй! (Please clean your own room!)</div><div class="q hide">Би гэртээ <span class="blank"><span class="ans">ганцаараа</span></span> байна. (I am at home alone.)</div><div class="q hide">Бид <span class="blank"><span class="ans">бүгдээрээ</span></span> кино үзнэ. (We will all watch a movie together.)</div></div></section><section class="slide"><div><h2>Write it in Mongolian</h2><div class="q hide">This book is mine.<span class="ans">Энэ ном минийх.</span></div><div class="q hide">Whose is this?<span class="ans">Энэ хэнийх вэ?</span></div><div class="q hide">I made this myself.<span class="ans">Би үүнийг өөрөө хийсэн.</span></div><div class="q hide">Please clean your own room!<span class="ans">Өөрийнхөө өрөөг цэвэрлээрэй!</span></div><div class="q hide">I am at home alone.<span class="ans">Би гэртээ ганцаараа байна.</span></div></div></section><section class="slide"><div><h2>Write it in Mongolian</h2><div class="q hide">They write letters to each other.<span class="ans">Тэд бие биедээ захиа бичдэг.</span></div></div></section><section class="slide"><div><h2>Your turn</h2><ul><li>Collect things on the table. Ask: Энэ хэнийх вэ? Answer: Минийх!</li><li>Say something you made yourself: Би ... өөрөө хийсэн.</li><li>Say what you do alone and what you do together: ганцаараа, бүгдээрээ.</li><li>Give an order: Өөрийнхөө ... цэвэрлээрэй!</li></ul></div></section><div class="nav"></div><button class="go prev" aria-label="Previous slide">←</button><button class="go next" aria-label="Next slide">→</button><script>
+const slides=[...document.querySelectorAll('.slide')]; let i=0;
+const prev=document.querySelector('.prev'), next=document.querySelector('.next');
+const touch=matchMedia('(pointer:coarse), (max-width:700px)');
+prev.onclick=()=>show(i-1); next.onclick=()=>show(i+1);
+// swipe left or right to move; a mostly vertical drag is a scroll
+let start=null;
+document.addEventListener('touchstart',ev=>{ start=ev.touches.length===1?ev.touches[0]:null; },{passive:true});
+document.addEventListener('touchend',ev=>{ if(!start) return; const t=ev.changedTouches[0], dx=t.clientX-start.clientX, dy=t.clientY-start.clientY;
+  start=null; if(Math.abs(dx)>60 && Math.abs(dx)>2*Math.abs(dy)) show(i+(dx<0?1:-1)); },{passive:true});
+// shrink a slide's content until it fits the screen
+const upright=matchMedia('(max-width:700px) and (orientation:portrait)');
+function fit(s){ const b=s.firstElementChild; let z=1; b.style.zoom=1;
+  if(upright.matches) return;  // on a phone the slide scrolls instead
+  while(s.scrollHeight>s.clientHeight+2 && z>0.5){ z-=0.04; b.style.zoom=z; } }
+addEventListener('resize',()=>fit(slides[i]));
+function show(n){ i=Math.max(0,Math.min(slides.length-1,n)); slides.forEach((s,k)=>s.classList.toggle('on',k===i));
+  fit(slides[i]);
+  slides[i].scrollTop=0; prev.disabled=i===0; next.disabled=i===slides.length-1;
+  document.querySelector('.nav').textContent=(i+1)+' / '+slides.length+(touch.matches?' · tap to reveal':'   ← →  move · click to reveal'); }
+document.addEventListener('keydown',ev=>{ if(['ArrowRight',' ','PageDown'].includes(ev.key)) show(i+1);
+  if(['ArrowLeft','PageUp'].includes(ev.key)) show(i-1); });
+document.addEventListener('click',ev=>{ const t=ev.target.closest('.hide, .shown');
+  if(t){ t.classList.toggle('hide'); t.classList.toggle('shown'); } });
+show(0);
+</script></body></html>
