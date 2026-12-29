@@ -280,27 +280,17 @@ const CHORD = [72, 76, 79, 84, 88];       // C E G C E, one step up for each pai
 // A right answer buzzes the phone, even with the sound off. iPhone browsers do not let a page do this, so there it does nothing.
 const buzz = ms => { try { navigator.vibrate?.(ms); } catch {} };
 const good = () => { buzz(60); beep([72,0],[76,.08],[79,.16,.5]); }, bad = () => beep([64,0,.3,.1],[60,.13,.4,.1]), win = () => { buzz([60,60,60,60,160]); beep([72,0],[76,.12],[79,.24],[84,.38,.9],[76,.38,.9,.08],[79,.38,.9,.08]); };
-// Some browsers list a Mongolian voice, and some of those (Chrome on Android among them) list one that makes no sound.
-// So the first tap tries the voice silently, and the speaker button only shows once it has really read the phrase out.
-let voice = null, tried = false;
-const findVoice = () => { try { return speechSynthesis.getVoices().find(v => /^mn/i.test(v.lang)) || null; } catch { return null; } };
-let saying = null;                              // kept here because some browsers drop an utterance nothing points to
-function say(t, v, set = {}) { const u = saying = Object.assign(new SpeechSynthesisUtterance(t), { voice:v, lang:v.lang.replace('_', '-'), rate:.85 }, set);
-  const s = speechSynthesis, busy = s.speaking || s.pending; if (busy) s.cancel(); setTimeout(() => { if (saying === u) s.speak(u); }, busy ? 80 : 0); }   // Android loses a phrase that follows a cancel at once
-// Recordings made on record.html are played first: voiceId names them the same way as phrase_id in build.py.
+// Only recordings made on record.html are played, and only what has one gets a speaker button: the Mongolian voice some phones list makes no sound. voiceId names them the same way as phrase_id in build.py.
 const voiceId = t => t.toLowerCase().replace(/[^a-zа-яёөү0-9 -]/g, ' ').trim().replace(/ +/g, ' '), clips = new Map(); let recorded = new Set(), clip = null;
 const voices = async () => { if (SHARED) try { recorded = new Set(Object.keys(await ask(`${SHARED.replace(/\/+$/, '')}/voice.json?shallow=true`) || {})); } catch {} };
 async function play(id) { try { ac ??= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume();
   if (!clips.has(id)) clips.set(id, await ac.decodeAudioData(Uint8Array.from(atob(await ask(`${SHARED.replace(/\/+$/, '')}/voice/${encodeURIComponent(id)}.json`)), c => c.charCodeAt(0)).buffer));
   clip?.stop(); clip = ac.createBufferSource(); clip.buffer = clips.get(id); clip.connect(ac.destination); clip.start(); } catch {} }
-// Dad also hears what was saved on the test page (record.html#dad), under names that start with "test ".
-const clipOf = t => [db.cur === 'dad' ? 'test ' + voiceId(t) : '', voiceId(t)].find(id => recorded.has(id));
-const speak = t => { if (clipOf(t)) play(clipOf(t)); else if (voice) say(t, voice, { onerror:e => { if (!/interrupted|canceled/.test(e.error)) { voice = null; app.querySelectorAll('[data-say]').forEach(b => { if (!clipOf(b.dataset.say)) b.remove(); }); } } }); };
-function tryVoice() { const v = !tried && 'speechSynthesis' in window && findVoice(); if (!v) return; tried = true; let from = 0;
-  say('сайн байна уу', v, { volume:0, onstart:() => { from = performance.now(); }, onend:() => { if (from && performance.now() - from > 300) voice = v; } }); }
-if ('speechSynthesis' in window) speechSynthesis.getVoices();       // the list loads in the background
-addEventListener('click', tryVoice);
-const spk = t => voice || clipOf(t) ? ` <button class="say" data-say="${esc(t)}" aria-label="Hear it"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l6 5V4L7 9z"/><path d="M16 8q3 4 0 8M19 5q5 7 0 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>` : '';
+// What is not recorded yet, Dad hears from the test page (record.html#dad), under names that start with "test ".
+// A letter is stored as "letter г" and shown as "Г г" or "г".
+const clipOf = t => { const id = voiceId(t), l = id.match(/^([а-яёөү])( \1)?$/); return (l ? ['letter ' + l[1]] : [id]).flatMap(id => db.cur === 'dad' ? [id, 'test ' + id] : [id]).find(id => recorded.has(id)); };
+const speak = t => { if (clipOf(t)) play(clipOf(t)); };
+const spk = t => clipOf(t) ? ` <button class="say" data-say="${esc(t)}" aria-label="Hear it"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l6 5V4L7 9z"/><path d="M16 8q3 4 0 8M19 5q5 7 0 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>` : '';
 
 // ---------- pictures ----------
 const legs = (xs, y, h, c, hoof = '#3b2a20') => xs.map((x, i) => `<g class="leg${i % 2 ? ' other' : ''}" style="transform-origin:${x + 4}px ${y}px"><path d="M${x} ${y}h8l-1 ${h}h-6z" fill="${c}"/><path d="M${x + 1} ${y + h - 4}h6v5h-6z" fill="${hoof}"/></g>`).join('');
@@ -1007,7 +997,7 @@ app.addEventListener('click', e => { const b = e.target.closest('[data-say]'); i
 // play.html#lesson-9 (or #review-9) comes from the class pages: it opens on the map as always, with that lesson on the class button; play.html#save-... carries progress from another device. The name is asked on every visit.
 // A phone can keep the page open for days. On the website, coming back to the map or to the page looks for a newer version (version.txt, written by build.py) and
 // loads it, never in the middle of a round, once for each version, and with the same player. The app has its own copy and never does this.
-const VERSION = 'cd682cbac309', visit = (k, v) => { try { return v === undefined ? sessionStorage.getItem(k) : v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch { return null; } };
+const VERSION = 'e6595e165f6e', visit = (k, v) => { try { return v === undefined ? sessionStorage.getItem(k) : v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch { return null; } };
 let looked = Date.now();
 async function renew(wait = 60000) { if (!/\.github\.io$/.test(location.hostname) || Date.now() - looked < wait) return; looked = Date.now();
   try { const res = await fetch('version.txt?' + looked, { cache:'no-store' }), v = res.ok && (await res.text()).trim(); if (!v || v === VERSION || visit('tried') === v || $('.round') || $('#join') || document.querySelector('dialog[open]')) return;
