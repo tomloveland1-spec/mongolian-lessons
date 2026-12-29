@@ -298,7 +298,7 @@ const voiceId = t => t.toLowerCase().replace(/[^a-zа-яёөү0-9 -]/g, ' ').tri
 const voices = async () => { if (SHARED) try { recorded = new Set(Object.keys(await ask(`${SHARED.replace(/\/+$/, '')}/voice.json?shallow=true`) || {})); } catch {} };
 async function play(id) { try { ac ??= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume();
   if (!clips.has(id)) clips.set(id, await ac.decodeAudioData(Uint8Array.from(atob(await ask(`${SHARED.replace(/\/+$/, '')}/voice/${encodeURIComponent(id)}.json`)), c => c.charCodeAt(0)).buffer));
-  clip?.stop(); clip = ac.createBufferSource(); clip.buffer = clips.get(id); clip.connect(ac.destination); clip.start(); return clip.buffer.duration; } catch {} }
+  clip?.stop(); clip = ac.createBufferSource(); clip.buffer = clips.get(id); clip.connect(ac.destination); clip.onended = e => { if (clip === e.target) clip = null; }; clip.start(); return clip.buffer.duration; } catch {} }
 // What is not recorded yet, Dad hears from the test page (record.html#dad), under names that start with "test ".
 // A letter is stored as "letter г" and shown as "Г г" or "г".
 const clipOf = t => { const id = voiceId(t), l = id.match(/^([а-яёөү])( \1)?$/); return (l ? ['letter ' + l[1]] : [id]).flatMap(id => db.cur === 'dad' ? [id, 'test ' + id] : [id]).find(id => recorded.has(id)); };
@@ -308,7 +308,7 @@ const CALLS = { sheep:2, goat:2, dog:2, cow:1, yak:1, horse:2, camel:2, eagle:1 
 async function call(k, first = 0, loud = .7) { const my = ++turn, young = baby(k), of = young ? young[3][0] : k === 'caravan' ? 'camel' : HORSE[k] ? 'horse' : k; if (db.quiet || !CALLS[of]) { cry?.stop(); cry = null; return; }
   try { ac ??= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume(); cry?.stop(); cry = null; const file = `sounds/${of}-${1 + Math.floor(Math.random() * CALLS[of])}.mp3`;
     const [wait] = await Promise.all([first, calls.has(file) || fetch(file).then(x => { if (!x.ok) throw 0; return x.arrayBuffer(); }).then(b => ac.decodeAudioData(b)).then(b => calls.set(file, b))]); if (my !== turn) return;
-    const from = ac.createBufferSource(), g = ac.createGain(); from.buffer = calls.get(file); from.playbackRate.value = (young ? 1.35 : 1) * (.96 + Math.random() * .08); g.gain.value = loud; from.connect(g).connect(ac.destination); from.start(ac.currentTime + (wait ? wait + .15 : 0)); cry = from; } catch {} }
+    const from = ac.createBufferSource(), g = ac.createGain(); from.buffer = calls.get(file); from.playbackRate.value = (young ? 1.35 : 1) * (.96 + Math.random() * .08); g.gain.value = loud; from.connect(g).connect(ac.destination); from.start(ac.currentTime + (wait ? wait + .15 : 0)); cry = from; from.onended = () => { if (cry === from) cry = null; }; } catch {} }
 const spk = t => clipOf(t) ? ` <button class="say" data-say="${esc(t)}" aria-label="Hear it"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l6 5V4L7 9z"/><path d="M16 8q3 4 0 8M19 5q5 7 0 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>` : '';
 
 // ---------- pictures ----------
@@ -933,11 +933,12 @@ function pitch(camp, W, H, river) {     // with a river, everything stands on th
 }
 // The animals take turns: stand, graze (a dog sniffs), or walk a little way and turn. A walk never leaves the room that pitch gave it.
 function roam(items) {
-  const still = matchMedia('(prefers-reduced-motion:reduce)').matches, scene = $('section.camp'); if (still || !scene) return;
-  let heard = Date.now() + 9000;      // now and then one of the animals in view calls, softly
+  const still = matchMedia('(prefers-reduced-motion:reduce)').matches, scene = $('section.camp'); if (!scene) return;
+  let heard = Date.now() + 2500, last = '';      // every few seconds one of the animals in view calls, more softly than when it is tapped; another kind each time if there is one
   const all = [...scene.querySelectorAll('.beasty')].map(e => ({ e, o:items[+e.dataset.i], at:0, next:Date.now() + Math.random() * 3000 }));
   timer = setInterval(() => { if (document.hidden || scene.getBoundingClientRect().bottom < 0) return; const now = Date.now();
-    if (now >= heard) { heard = now + 15000 + Math.random() * 15000; const near = all.filter(({ e }) => { const b = e.getBoundingClientRect(); return b.left > 0 && b.right < innerWidth; }); if (near.length && ac?.state === 'running') call(pick(near, 1)[0].o.k, 0, .22); }
+    if (now >= heard && !cry && !clip) { heard = now + 5000 + Math.random() * 6000; const near = [...new Set(all.filter(({ e }) => { const b = e.getBoundingClientRect(), x = b.left + b.width / 2; return x > 0 && x < innerWidth; }).map(a => a.o.k))], kinds = near.filter(k => k !== last); if (near.length && navigator.userActivation?.hasBeenActive !== false) { last = pick(kinds.length ? kinds : near, 1)[0]; call(last, 0, .42); } }
+    if (still) return;
     for (const a of all) if (now >= a.next) { const { e, o } = a, act = Math.random(); e.classList.remove('walk'); const eat = act >= .5 && act < .85; bow(e, eat);
       if (act < .5) { let to = (Math.random() * 2 - 1) * o.r; if (Math.abs(to - a.at) < o.r * .5) to = a.at > 0 ? -o.r * .7 : o.r * .7; const secs = Math.abs(to - a.at) / (o.w * (o.k === 'dog' ? .42 : .18)); e.classList.add('walk'); e.classList.toggle('back', to < a.at); e.style.transition = `transform ${secs.toFixed(2)}s linear`; e.style.transform = `translateX(${to.toFixed(1)}px)`; a.at = to; a.next = now + secs * 1000; }
       else { a.next = now + 1500 + Math.random() * 3500; } } }, 200);
@@ -1062,7 +1063,7 @@ app.addEventListener('click', e => { const b = e.target.closest('[data-say]'); i
 // play.html#lesson-9 (or #review-9) comes from the class pages: it opens on the map as always, with that lesson on the class button; play.html#save-... carries progress from another device. The name is asked on every visit.
 // A phone can keep the page open for days. On the website, coming back to the map or to the page looks for a newer version (version.txt, written by build.py) and
 // loads it, never in the middle of a round, once for each version, and with the same player. The app has its own copy and never does this.
-const VERSION = '4b312071e742', visit = (k, v) => { try { return v === undefined ? sessionStorage.getItem(k) : v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch { return null; } };
+const VERSION = '9ffaa73a976a', visit = (k, v) => { try { return v === undefined ? sessionStorage.getItem(k) : v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch { return null; } };
 let looked = Date.now();
 async function renew(wait = 60000) { if (!/\.github\.io$/.test(location.hostname) || Date.now() - looked < wait) return; looked = Date.now();
   try { const res = await fetch('version.txt?' + looked, { cache:'no-store' }), v = res.ok && (await res.text()).trim(); if (!v || v === VERSION || visit('tried') === v || $('.round') || $('#join') || document.querySelector('dialog[open]')) return;
