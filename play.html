@@ -309,6 +309,17 @@ async function call(k, first = 0, loud = .7) { const my = ++turn, young = baby(k
   try { ac ??= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume(); cry?.stop(); cry = null; const file = `sounds/${of}-${1 + Math.floor(Math.random() * CALLS[of])}.mp3`;
     const [wait] = await Promise.all([first, calls.has(file) || fetch(file).then(x => { if (!x.ok) throw 0; return x.arrayBuffer(); }).then(b => ac.decodeAudioData(b)).then(b => calls.set(file, b))]); if (my !== turn) return;
     const from = ac.createBufferSource(), g = ac.createGain(); from.buffer = calls.get(file); from.playbackRate.value = (young ? 1.35 : 1) * (.96 + Math.random() * .08); g.gain.value = loud; from.connect(g).connect(ac.destination); from.start(ac.currentTime + (wait ? wait + .15 : 0)); cry = from; from.onended = () => { if (cry === from) cry = null; }; } catch {} }
+// The outdoors around the camp: one loop of 40 seconds for each of the LANDS, quiet enough to stay behind everything else. `where` is the land that should be heard, or null.
+// The files start and end with a quarter of a second of the other end of the loop, so the loop has no gap.
+const AIR = ['valley', 'steppe', 'dunes', 'mountains'], airs = new Map(); let where = null, air = null;
+async function outdoors(land) { where = land; await 0; const now = where !== null && !db.quiet ? AIR[where] : null;       // a redraw stops it and starts it again at once: then it simply goes on
+  if (air && air.name !== now) { const { from, g } = air, t = ac.currentTime; air = null; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, .2); if (from.buffer) from.stop(t + 1.2); }
+  if (!now || air || navigator.userActivation?.hasBeenActive === false) return;
+  try { ac ??= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume(); const mine = air = { name:now }, from = mine.from = ac.createBufferSource(), g = mine.g = ac.createGain();
+    from.loop = true; from.loopStart = .25; from.loopEnd = 40.25; g.gain.value = 0; from.connect(g).connect(ac.destination);
+    if (!airs.has(now)) airs.set(now, await fetch(`sounds/air-${now}.mp3`).then(x => { if (!x.ok) throw 0; return x.arrayBuffer(); }).then(b => ac.decodeAudioData(b)));
+    if (air !== mine) return; from.buffer = airs.get(now); from.start(0, .25); g.gain.setTargetAtTime(1, ac.currentTime, .8); } catch { air = null; } }
+document.addEventListener('visibilitychange', () => { if (air) document.hidden ? ac.suspend() : ac.resume(); });      // never from a pocket
 const spk = t => clipOf(t) ? ` <button class="say" data-say="${esc(t)}" aria-label="Hear it"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l6 5V4L7 9z"/><path d="M16 8q3 4 0 8M19 5q5 7 0 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>` : '';
 
 // ---------- pictures ----------
@@ -640,10 +651,10 @@ function makePractice(n) {
 
 // ---------- pages ----------
 let tab = 'map', timer = null;
-const stop = () => { clearInterval(timer); timer = null; onkeydown = null; };
+const stop = () => { clearInterval(timer); timer = null; onkeydown = null; if (air) outdoors(null); };
 function shell(html) { const p = me(); app.innerHTML = `<header><div class="wrap"><button class="me" id="me" aria-label="${esc(p.name)}: change your animal or player">${svg(p.pet)}<span>${esc(p.name)} ▾</span></button><div class="stat" title="Days in a row that you reached the goal">${FLAME}${streak(p)}</div><div class="stat" title="Coins">${COIN}${p.coins}</div><button class="snd" id="snd" aria-label="${db.quiet ? 'Turn sound on' : 'Turn sound off'}">${SOUND()}</button></div></header><main>${html}</main>
   <nav class="tabs"><div class="wrap">${[['map','Ride'],['tricky','Learning'],['camp','Camp'],['learned','Learned'],['family','Family']].map(([k, t]) => `<button data-tab="${k}"${tab === k ? ' aria-current="page"' : ''}>${TAB[k]}${T(t)}</button>`).join('')}</div></nav>`;
-  $('#me').onclick = openMe; $('#snd').onclick = e => { const b = e.currentTarget; db.quiet = !db.quiet; save(); b.innerHTML = SOUND(); b.setAttribute('aria-label', db.quiet ? 'Turn sound on' : 'Turn sound off'); if (db.quiet) { turn++; clip?.stop(); cry?.stop(); clip = cry = null; } good(); };     // only the button changes: drawing the page again would move the camp and the map
+  $('#me').onclick = openMe; $('#snd').onclick = e => { const b = e.currentTarget; db.quiet = !db.quiet; save(); b.innerHTML = SOUND(); b.setAttribute('aria-label', db.quiet ? 'Turn sound on' : 'Turn sound off'); if (db.quiet) { turn++; clip?.stop(); cry?.stop(); clip = cry = null; } outdoors(tab === 'camp' ? landOf(reached(me())) : null); good(); };     // only the button changes: drawing the page again would move the camp and the map
   app.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; back(); }); }
 // A picture for each tab, so that Learning (an open book) and Learned (a check mark) are not mixed up.
 const TAB = Object.fromEntries(Object.entries({ map:'<path d="M6 21V4M6 5q6-3 12 0v8q-6-3-12 0"/>', tricky:'<path d="M12 7q-4-3-9-2v13q5-1 9 2 4-3 9-2V5q-5-1-9 2zM12 7v13"/>', camp:'<path d="M3 11q9-10 18 0v8H3zM3 11h18M10 19v-5h4v5"/>', learned:'<circle cx="12" cy="12" r="9"/><path d="M7.500 12.500l3 3 6-7"/>', family:'<circle cx="8" cy="8" r="3.500"/><circle cx="17" cy="9.500" r="2.500"/><path d="M2 20q0-7 6-7t6 7M16 14.500q6-1 6 5.500"/>' }).map(([k, d]) => [k, `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`]));
@@ -949,7 +960,7 @@ function camp() { const p = me(), land = landOf(reached(p)), W = app.clientWidth
   shell(`<section class="camp l${land}" data-w="${innerWidth}" style="height:${Math.round(H)}px">${BACKDROP[land].sun ? '<svg class="bit" style="right:9%;top:7%;width:58px" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="28" fill="#ffe28a"/></svg>' : ''}<div class="pan"${some ? ' tabindex="0" role="group" aria-label="Your camp. Drag sideways to look around."' : ''}><div class="field" style="width:${F}px">${backdrop(land, F, W)}${items.map((o, i) => o.k === 'ger' || thing(o.k) ? `<div class="ger" data-i="${i}" style="left:${o.x}px;bottom:${o.y}px;width:${o.w}px">${svg(o.k)}</div>` : `<div class="beasty${o.back ? ' back' : ''}" data-i="${i}" style="left:${o.x}px;bottom:${o.y}px;width:${o.w}px"><div>${animal(o.k)}</div></div>`).join('')}</div></div><h1>${T(LANDS[land])}</h1>${some ? `<button class="look" id="look-0" aria-label="Look left">${ARROW}</button><button class="look" id="look-1" aria-label="Look right">${ARROW}</button>` : '<p>Your camp is empty. Earn coins and buy your first animal.</p>'}</section>
     ${campPanel(p)}`);
   app.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => { const it = CAMP.find(s => s[0] === b.dataset.buy); if (p.coins < it[3]) return; p.coins -= it[3]; p.touched = true; p.camp[it[0]] = (p.camp[it[0]] || 0) + 1; save(); win(); const said = speak(it[1]); fresh = it[0]; camp(); call(it[0], said.then(t => Math.max(t, 1.2))); scrollTo({ top:0, behavior:calm() ? 'auto' : 'smooth' }); });
-  if (!some) return; look(home); roam(items);
+  outdoors(land); if (!some) return; clearInterval(timer); look(home); roam(items);
   const at = fresh && items.findLastIndex(o => o.k === fresh); fresh = null; if (at >= 0 && at !== null) { const o = items[at]; $('.pan').scrollLeft = o.x + o.w / 2 - W / 2; greet(at, items[at]); call(o.k); }
   $('.pan').addEventListener('click', e => { if (dragged) return; const hit = document.elementsFromPoint(e.clientX, e.clientY).map(x => x.closest('[data-i]')).find(Boolean); if (hit) { const { k } = items[hit.dataset.i]; greet(+hit.dataset.i, items[hit.dataset.i]); CALLS[k] || baby(k) || k === 'caravan' ? call(k) : speak(CAMP.find(x => x[0] === k)[1]); } }); }
 const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -1063,7 +1074,7 @@ app.addEventListener('click', e => { const b = e.target.closest('[data-say]'); i
 // play.html#lesson-9 (or #review-9) comes from the class pages: it opens on the map as always, with that lesson on the class button; play.html#save-... carries progress from another device. The name is asked on every visit.
 // A phone can keep the page open for days. On the website, coming back to the map or to the page looks for a newer version (version.txt, written by build.py) and
 // loads it, never in the middle of a round, once for each version, and with the same player. The app has its own copy and never does this.
-const VERSION = '9ffaa73a976a', visit = (k, v) => { try { return v === undefined ? sessionStorage.getItem(k) : v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch { return null; } };
+const VERSION = '5bd2198d19bd', visit = (k, v) => { try { return v === undefined ? sessionStorage.getItem(k) : v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch { return null; } };
 let looked = Date.now();
 async function renew(wait = 60000) { if (!/\.github\.io$/.test(location.hostname) || Date.now() - looked < wait) return; looked = Date.now();
   try { const res = await fetch('version.txt?' + looked, { cache:'no-store' }), v = res.ok && (await res.text()).trim(); if (!v || v === VERSION || visit('tried') === v || $('.round') || $('#join') || document.querySelector('dialog[open]')) return;
