@@ -158,7 +158,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const pick = (a, n) => shuffle(a).slice(0, n);
 const day = (back = 0) => { const d = new Date(); d.setDate(d.getDate() - back); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, 0) + '-' + String(d.getDate()).padStart(2, 0); };
-const FAMILY = ['Dad','Jennifer','Tom','Taivan','Carly','Raen','Lucy','Танан'];   // the names on the first screen
+const FAMILY = ['Dad','Jennifer','Tom','Taivan','Carly','Raen','Lucy','Richard','Танан'];   // the names on the first screen
 const SHARED = 'https://learnmongolian-e048b-default-rtdb.asia-southeast1.firebasedatabase.app';   // address of the family's Firebase Realtime Database; empty means progress stays on each device
 const FESTS = { 5:[1,5], 10:[6,10], 18:[11,18], 25:[19,25] };  // a Naadam race after these lessons, matching the review weeks
 const REVIEWS = {}, ENDLESS = LESSONS.length + 1;  // a short review after every lesson from the second on, of all the lessons so far; the last one, after everything else, never clears
@@ -1042,7 +1042,8 @@ function receive(t) { const p = unpack(t); history.replaceState(null, '', locati
 // ---------- shared progress ----------
 // Each family member has one record online: { data, at }, where data is the same text as in a progress link. Before every
 // write the online record is read and merged in, so two devices do not wipe each other out. Guests stay on the device.
-const shared = n => SHARED && FAMILY.some(f => f.toLowerCase() === n.toLowerCase());
+const refused = new Set;       // a new name that the published database rules do not have yet: that player's progress stays on the device until they do
+const shared = n => SHARED && !refused.has(n.toLowerCase()) && FAMILY.some(f => f.toLowerCase() === n.toLowerCase());
 const at = n => `${SHARED.replace(/\/+$/, '')}/players${n ? '/' + encodeURIComponent(n.toLowerCase()) : ''}.json`;
 const ask = async (url, opt) => { const res = await fetch(url, { signal:AbortSignal.timeout?.(8000), cache:'no-store', ...opt }); if (!res.ok) throw Error(res.status); return res.json(); };
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch {} };
@@ -1056,7 +1057,7 @@ function take(n, rec) {                                          // online recor
 const tidy = p => { const sort = o => Object.fromEntries(Object.entries(o).sort(([a], [b]) => a < b ? -1 : 1)); return { id:p.id, name:p.name, ...(p.reset ? { reset:p.reset } : {}), pet:p.pet, coins:p.coins, ...(p.abc && p.stars[1] !== 3 ? { abc:p.abc } : {}), at:p.at || 0, stars:sort(p.stars), fest:sort(p.fest), rev:sort(p.rev || {}), ...Object.fromEntries(['gram', 'voc', 'suf'].filter(k => Object.keys(p[k] || {}).length).map(k => [k, sort(p[k])])), won:sort(p.won || {}), got:sort(Object.fromEntries(Object.entries(p.got || {}).map(([k, v]) => [k, v.filter(mn => wordOf(k + '|' + mn)).sort()]).filter(([, v]) => v.length))), miss:sort(p.miss), ...(Object.keys(p.slip || {}).length ? { slip:sort(p.slip) } : {}), days:sort(p.days), ...(p.run ? { run:p.run } : {}), ...(p.did?.[day()] ? { did:{ [day()]:p.did[day()] } } : {}), camp:sort(p.camp) }; };
 function pushSoon(p) { if (!shared(p.name)) return; clearTimeout(waiting[p.id]); waiting[p.id] = setTimeout(() => push(p.name), 2500); }
 function push(n) { clearTimeout(waiting[n.toLowerCase()]); delete waiting[n.toLowerCase()];
-  return pushing = pushing.then(async () => { try { if (take(n, await ask(at(n)))) { const p = tidy(byName(n)); await ask(at(n), { method:'PUT', keepalive:true, body:JSON.stringify({ data:pack(p), at:p.at }) }); } store(); online = true; } catch { online = false; } }); }
+  return pushing = pushing.then(async () => { try { if (take(n, await ask(at(n)))) { const p = tidy(byName(n)); await ask(at(n), { method:'PUT', keepalive:true, body:JSON.stringify({ data:pack(p), at:p.at }) }); } store(); online = true; } catch (e) { if (/^40[13]$/.test(e.message)) refused.add(n.toLowerCase()); else online = false; } }); }
 async function pull() { if (!SHARED) return; try { const all = await ask(at()) || {}; const send = FAMILY.filter(n => take(n, all[n.toLowerCase()])); online = true; store(); send.forEach(push); } catch { online = false; } }
 document.addEventListener('visibilitychange', () => { if (document.hidden) Object.keys(waiting).forEach(id => { const p = db.players.find(x => x.id === id); if (p) push(p.name); }); });
 addEventListener('online', () => pull());
@@ -1080,7 +1081,7 @@ app.addEventListener('click', e => { const b = e.target.closest('[data-say]'); i
 // play.html#lesson-9 (or #review-9) comes from the class pages: it opens on the map as always, with that lesson on the class button; play.html#save-... carries progress from another device. The name is asked on every visit.
 // A phone can keep the page open for days. On the website, coming back to the map or to the page looks for a newer version (version.txt, written by build.py) and
 // loads it, never in the middle of a round, once for each version, and with the same player. The app has its own copy and never does this.
-const VERSION = '156c3bd9b1f8', visit = (k, v) => { try { return v === undefined ? sessionStorage.getItem(k) : v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch { return null; } };
+const VERSION = 'c5e02aae891a', visit = (k, v) => { try { return v === undefined ? sessionStorage.getItem(k) : v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch { return null; } };
 let looked = Date.now();
 async function renew(wait = 60000) { if (!/\.github\.io$/.test(location.hostname) || Date.now() - looked < wait) return; looked = Date.now();
   try { const res = await fetch('version.txt?' + looked, { cache:'no-store' }), v = res.ok && (await res.text()).trim(); if (!v || v === VERSION || visit('tried') === v || $('.round') || $('#join') || document.querySelector('dialog[open]')) return;
